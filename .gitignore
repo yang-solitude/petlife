@@ -8,3 +8,6 @@ uploads/
 *.log
 .idea/
 *.iml
+petlife-web/node_modules/
+petlife-web/dist/
+petlife-web/.vite/

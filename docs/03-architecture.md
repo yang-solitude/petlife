@@ -4,7 +4,7 @@
 
 一个 Spring Boot 进程、一个 MySQL 数据库、一家固定门店、一套事务边界。按业务组织 Java 包，模块之间通过应用接口传递命令/查询结果，不允许跨模块 Controller 互调或直接调用其他模块 Mapper。为容量、订单、券的一致性，订单应用服务可以在同一数据源事务中调用预约/优惠券模块的受限命令接口。单店记录固定 id=1；shop_id 仍作为服务、时段、订单的数据完整性外键，不代表租户隔离或可切换门店。
 
-实际后端工程布局（petlife-web 为第四阶段预留，当前未创建）：
+实际工程布局（后端模块化单体，petlife-web 为第四阶段 Vue 单应用）：
 
 ```text
 animals/
@@ -99,7 +99,7 @@ JWT 放 Authorization Bearer，前端内存保存，不用 cookie 自动携带�
 
 ## 6. 运行、日志与配置计划
 
-Compose 已提供 MySQL 8 和 Redis 7 配置及持久化命名卷；开发者可用本机服务替代。后端默认 8080，CORS 默认允许未来前端 5173；命令与验证示例见 08。Compose 配置已提供，本次环境未安装 Docker，未实际启动 Compose。
+Compose 已提供 MySQL 8 和 Redis 7 配置及持久化命名卷；开发者可用本机服务替代。后端默认 8080，CORS 默认允许前端 5173；命令与验证示例见 08。Compose 配置已提供，本次环境未安装 Docker，未实际启动 Compose。
 
 环境变量至少包括 `DB_URL / DB_USERNAME / DB_PASSWORD / JWT_SECRET / VERIFICATION_ENCRYPTION_KEY / REDIS_HOST / REDIS_PORT / REDIS_PASSWORD / CACHE_ENABLED / PAYMENT_MODE / STORAGE_ROOT / CORS_ALLOWED_ORIGINS / OWNER_USERNAME / OWNER_PASSWORD / DEMO_*_PASSWORD`。OWNER_* 仅在显式初始化命令使用，日常运行不读取它来重置所有者。提供 `.env.example` 和 application 配置示例，真实 `.env`、上传目录、构建产物加入 `.gitignore`，示例无真实凭据。
 
