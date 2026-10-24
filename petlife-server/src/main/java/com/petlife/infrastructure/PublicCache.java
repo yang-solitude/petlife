@@ -1,8 +1,9 @@
 package com.petlife.infrastructure;
 
-import static com.petlife.infrastructure.Database.*;
-
+import static com.petlife.infrastructure.RowValues.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.petlife.infrastructure.MapperResults;
+import com.petlife.mapper.PublicCacheMapper;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -18,18 +19,18 @@ public class PublicCache {
   public static final String SHOP = "petlife:public:shop",
       CATEGORIES = "petlife:public:categories",
       SERVICES = "petlife:public:services";
-  private final Database db;
+  private final PublicCacheMapper mapper;
   private final StringRedisTemplate redis;
   private final ObjectMapper json;
   private final boolean enabled;
   private static final Logger log = LoggerFactory.getLogger(PublicCache.class);
 
   public PublicCache(
-      Database db,
+      PublicCacheMapper mapper,
       StringRedisTemplate redis,
       ObjectMapper json,
       @Value("${petlife.cache-enabled}") boolean enabled) {
-    this.db = db;
+    this.mapper = mapper;
     this.redis = redis;
     this.json = json;
     this.enabled = enabled;
@@ -62,7 +63,7 @@ public class PublicCache {
   }
 
   public void invalidate(String key) {
-    db.insert("cache_invalidation_task", args("cache_key", key));
+    MapperResults.insert(args("cache_key", key), mapper::insertCacheInvalidationTask);
     if (enabled && TransactionSynchronizationManager.isSynchronizationActive())
       TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
@@ -79,27 +80,14 @@ public class PublicCache {
   public void retry() {
     if (!enabled) return;
     for (var task :
-        db.list(
-            "SELECT * FROM cache_invalidation_task WHERE status='PENDING' AND"
-                + " next_attempt_at<=CURRENT_TIMESTAMP(3) ORDER BY id LIMIT 100",
-            Map.of())) {
+        mapper.findPendingTasks(Map.of())) {
       try {
         redis.delete(str(task, "cache_key"));
-        db.update(
-            "UPDATE cache_invalidation_task SET status='DONE',processed_at=CURRENT_TIMESTAMP(3)"
-                + " WHERE id=:id",
-            Map.of("id", id(task, "id")));
+        mapper.markDone(Map.of("id", id(task, "id")));
       } catch (Exception ex) {
-        db.update(
-            "UPDATE cache_invalidation_task SET"
-                + " attempts=attempts+1,next_attempt_at=CURRENT_TIMESTAMP(3)+INTERVAL 1"
-                + " MINUTE,last_error='Redis unavailable' WHERE id=:id",
-            Map.of("id", id(task, "id")));
+        mapper.reschedule(Map.of("id", id(task, "id")));
       }
     }
-    db.update(
-        "DELETE FROM cache_invalidation_task WHERE status='DONE' AND"
-            + " processed_at<CURRENT_TIMESTAMP(3)-INTERVAL 7 DAY",
-        Map.of());
+    mapper.deleteCompletedTasks(Map.of());
   }
 }

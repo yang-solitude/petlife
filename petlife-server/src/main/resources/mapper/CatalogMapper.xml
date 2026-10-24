@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.CatalogMapper">
+  <select id="findService" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_item WHERE id=#{p.id} AND shop_id=1 AND deleted_at IS NULL
+  </select>
+
+  <select id="findShop" resultType="java.util.LinkedHashMap">
+    SELECT * FROM shop WHERE id=1
+  </select>
+
+  <select id="findPublicShop" resultType="java.util.LinkedHashMap">
+    SELECT id,name,address,contact_phone,description,cover_asset_id,operation_status,version FROM shop WHERE id=1
+  </select>
+
+  <select id="findShopOperation" resultType="java.util.LinkedHashMap">
+    SELECT operation_status FROM shop WHERE id=1
+  </select>
+
+  <select id="findBusinessHours" resultType="java.util.LinkedHashMap">
+    SELECT weekday,start_time,end_time FROM shop_business_hour WHERE shop_id=1 ORDER BY weekday,start_time
+  </select>
+
+  <select id="summarizeReviews" resultType="java.util.LinkedHashMap">
+    SELECT COUNT(*) AS review_count,AVG(rating) AS average_rating FROM review WHERE shop_id=1 AND visibility='VISIBLE'
+  </select>
+
+  <select id="findCategories" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_category WHERE deleted_at IS NULL ORDER BY sort_order,id
+  </select>
+
+  <select id="findPublicCategories" resultType="java.util.LinkedHashMap">
+    SELECT id,name,sort_order FROM service_category WHERE enabled=1 AND deleted_at IS NULL ORDER BY sort_order,id
+  </select>
+
+  <select id="lockShopForCategory" resultType="java.util.LinkedHashMap">
+    SELECT id FROM shop WHERE id=1 FOR UPDATE
+  </select>
+
+  <insert id="insertServiceCategory" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO service_category
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('name')">name,</if>
+      <if test="p.containsKey('sort_order')">sort_order,</if>
+      <if test="p.containsKey('enabled')">enabled,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('name')">#{p.name},</if>
+      <if test="p.containsKey('sort_order')">#{p.sort_order},</if>
+      <if test="p.containsKey('enabled')">#{p.enabled},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <select id="lockCategory" resultType="java.util.LinkedHashMap">
+    SELECT id FROM service_category WHERE id=#{p.id} AND deleted_at IS NULL FOR UPDATE
+  </select>
+
+  <update id="updateCategory">
+    UPDATE service_category SET name=#{p.name},sort_order=#{p.sort_order},enabled=#{p.enabled} WHERE id=#{p.id}
+  </update>
+
+  <select id="lockShopForService" resultType="java.util.LinkedHashMap">
+    SELECT id FROM shop WHERE id=1 FOR UPDATE
+  </select>
+
+  <select id="findCategory" resultType="java.util.LinkedHashMap">
+    SELECT id FROM service_category WHERE id=#{p.id} AND enabled=1 AND deleted_at IS NULL
+  </select>
+
+  <insert id="insertServiceItem" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO service_item
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">shop_id,</if>
+      <if test="p.containsKey('category_id')">category_id,</if>
+      <if test="p.containsKey('name')">name,</if>
+      <if test="p.containsKey('description')">description,</if>
+      <if test="p.containsKey('price')">price,</if>
+      <if test="p.containsKey('duration_minutes')">duration_minutes,</if>
+      <if test="p.containsKey('pet_species')">pet_species,</if>
+      <if test="p.containsKey('min_weight_kg')">min_weight_kg,</if>
+      <if test="p.containsKey('max_weight_kg')">max_weight_kg,</if>
+      <if test="p.containsKey('status')">status,</if>
+      <if test="p.containsKey('version')">version,</if>
+      <if test="p.containsKey('cover_asset_id')">cover_asset_id,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">#{p.shop_id},</if>
+      <if test="p.containsKey('category_id')">#{p.category_id},</if>
+      <if test="p.containsKey('name')">#{p.name},</if>
+      <if test="p.containsKey('description')">#{p.description},</if>
+      <if test="p.containsKey('price')">#{p.price},</if>
+      <if test="p.containsKey('duration_minutes')">#{p.duration_minutes},</if>
+      <if test="p.containsKey('pet_species')">#{p.pet_species},</if>
+      <if test="p.containsKey('min_weight_kg')">#{p.min_weight_kg},</if>
+      <if test="p.containsKey('max_weight_kg')">#{p.max_weight_kg},</if>
+      <if test="p.containsKey('status')">#{p.status},</if>
+      <if test="p.containsKey('version')">#{p.version},</if>
+      <if test="p.containsKey('cover_asset_id')">#{p.cover_asset_id},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <select id="lockService" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_item WHERE id=#{p.id} AND shop_id=1 AND deleted_at IS NULL FOR UPDATE
+  </select>
+
+  <update id="updateService">
+    UPDATE service_item SET category_id=#{p.category_id},name=#{p.name},description=#{p.description},price=#{p.price},duration_minutes=#{p.duration_minutes},pet_species=#{p.pet_species},min_weight_kg=#{p.min_weight_kg},max_weight_kg=#{p.max_weight_kg},cover_asset_id=#{p.cover_asset_id},version=version+1 WHERE id=#{p.id} AND shop_id=1 AND version=#{p.version}
+  </update>
+
+  <select id="findSavedService" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_item WHERE id=#{p.id} AND shop_id=1 AND deleted_at IS NULL
+  </select>
+
+  <select id="lockShopForStatus" resultType="java.util.LinkedHashMap">
+    SELECT id FROM shop WHERE id=1 FOR UPDATE
+  </select>
+
+  <select id="lockServiceForStatus" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_item WHERE id=#{p.id} AND shop_id=1 AND deleted_at IS NULL FOR UPDATE
+  </select>
+
+  <select id="findEnabledCategory" resultType="java.util.LinkedHashMap">
+    SELECT id FROM service_category WHERE id=#{p.id} AND enabled=1 AND deleted_at IS NULL
+  </select>
+
+  <update id="updateServiceStatus">
+    UPDATE service_item SET status=#{p.status},version=version+1 WHERE id=#{p.id} AND shop_id=1 AND version=#{p.version}
+  </update>
+
+  <select id="findPublicServices" resultType="java.util.LinkedHashMap">
+    SELECT s.id,s.category_id,s.name,s.description,s.price,s.duration_minutes,s.pet_species,s.min_weight_kg,s.max_weight_kg,s.version,s.cover_asset_id,c.name AS category_name FROM service_item s JOIN service_category c ON c.id=s.category_id AND c.deleted_at IS NULL AND c.enabled=1 WHERE s.shop_id=1 AND s.status='ON_SALE' AND s.deleted_at IS NULL ORDER BY s.id DESC
+  </select>
+
+  <select id="findMerchantServices" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_item WHERE shop_id=1 AND deleted_at IS NULL <if test="p.category != null">AND category_id=#{p.category}</if> <if test="p.keyword != null">AND name LIKE #{p.keyword}</if> ORDER BY id DESC LIMIT #{p.limit} OFFSET #{p.offset}
+  </select>
+
+  <select id="countMerchantServices" resultType="long">
+    SELECT COUNT(*) FROM service_item WHERE shop_id=1 AND deleted_at IS NULL <if test="p.category != null">AND category_id=#{p.category}</if> <if test="p.keyword != null">AND name LIKE #{p.keyword}</if>
+  </select>
+  <update id="softDeleteService">
+    UPDATE service_item SET deleted_at=CURRENT_TIMESTAMP(3), status='OFF_SALE',version=version+1 WHERE id=#{p.id} AND shop_id=1 AND deleted_at IS NULL
+  </update>
+  <select id="countCategoryServices" resultType="long">SELECT COUNT(*) FROM service_item WHERE category_id=#{p.id} AND deleted_at IS NULL</select>
+  <update id="softDeleteCategory">UPDATE service_category SET deleted_at=CURRENT_TIMESTAMP(3),enabled=0 WHERE id=#{p.id} AND deleted_at IS NULL</update>
+</mapper>

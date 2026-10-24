@@ -1,12 +1,12 @@
 # 第二、三阶段交付与测试报告
 
-记录日期：2026-10-23。按个体商户自营、单店单经营者实现；仅 USER / MERCHANT。没有商家入驻、平台管理员或微服务。需求与源码参考范围见 01～07；运行命令见 [08](08-running-and-verification.md)，前端交付见 [10](10-frontend-delivery.md)。两个参考仓库未被修改。
+记录日期：2026-10-24。按个体商户自营、单店单经营者实现；仅 USER / MERCHANT。没有商家入驻、平台管理员或微服务。需求与源码参考范围见 01～07；运行命令见 [08](08-running-and-verification.md)，前端交付见 [10](10-frontend-delivery.md)，闭环演示见 [11](11-booking-and-operations.md)。两个参考仓库未被修改。
 
 ## 完成范围
 
 | 模块 | 可实际操作的能力 |
 | --- | --- |
-| 工程 | Java 17、Boot 3.5.7、Maven 双模块与 Wrapper、配置示例、Flyway V1/V2、统一错误和 traceId、OpenAPI |
+| 工程 | Java 17、Boot 3.5.7、Maven 双模块与 Wrapper、配置示例、Flyway V1/V2/V3、统一错误和 traceId、OpenAPI |
 | 身份 | 用户注册、BCrypt 登录、JWT 验签/受众/签发者、2小时有效期、资料/密码、退出全部会话、停用即时撤销、商家顾客管理 |
 | 单店经营 | 受控初始化唯一经营者与门店、店铺资料/图片、营业时间、暂停新预约、服务分类/项目、价格/时长/宠物适用规则、版本校验 |
 | 宠物与文件 | 本人宠物增改查/逻辑删除，活动订单删除保护；实际解码图片、本地随机路径存储、用途和读取权限、可替换 FileStorage |
@@ -30,7 +30,7 @@ $env:PETLIFE_INTEGRATION='true'
 ./mvnw.cmd -q clean verify
 ```
 
-执行成功，**22 个测试，0失败、0错误、0跳过**：BackendIntegrationTest 18个、CacheIntegrationTest 3个、OrderPolicyTest 1个。编译与可执行 jar 打包成功。[测试摘要](verification-results.txt) 保存本次结果；原始 Surefire 报告位于 `petlife-server/target/surefire-reports`，该目录为本地构建产物，未提交版本管理。
+执行成功，**27 个测试，0失败、0错误、0跳过**：BackendIntegrationTest 23个、CacheIntegrationTest 3个、OrderPolicyTest 1个。前端 `npm test` 与 `npm run build` 也通过；独立顾客/店长浏览器闭环脚本通过，结果保存在 `.runtime/booking-ui-result.json`。编译与可执行 jar 打包成功。[测试摘要](verification-results.txt) 保存本次结果；原始 Surefire 报告位于 `petlife-server/target/surefire-reports`，该目录为本地构建产物，未提交版本管理。
 
 已自动验证：
 
@@ -51,7 +51,7 @@ $env:PETLIFE_INTEGRATION='true'
 ## 实现取舍与定位入口
 
 - 账号使用 MyBatis-Plus；容量/订单/券等复杂锁使用同一数据源的参数绑定 JDBC。业务SQL集中在 Service，通过 Database 做薄封装；没有为每表生成空 Mapper/Service。当前没有独立 MyBatis XML 持久层，后续可逐模块迁移，保持 SQL 与事务语义。
-- 模块内采用 Controller / Service / 策略类命名，较小查询保持简洁。OrderService 编排订单聚合，调用 BookingService、CouponService、PaymentGateway，不跨 Controller 调用。
+- 模块内采用 Controller / Service 接口 / ServiceImpl / Mapper / XML 分层。OrderServiceImpl 编排订单聚合，调用 BookingService、CouponService、PaymentGateway；持久化查询和锁由 Mapper/XML 承担，不跨 Controller 调用。
 - 幂等用唯一键与 upsert 等待竞争事务，然后锁行读取摘要/结果；与“捕获唯一冲突再开事务读”的原设计写法不同，避免在异常事务继续操作。READ_COMMITTED，死锁/锁等待最多重试两次完整事务。
 - 返回字段统一转 camelCase；Long/无符号BIGINT的BigInteger按字符串、BigDecimal按字符串输出。当前部分查询响应为 Map，生成的 OpenAPI 响应 schema 较宽泛，具体响应可结合05和HTTP示例；后续可进一步细化DTO。
 - 服务筛选在单店缓存目录上做内存分页，适合当前小目录；目录明显变大时改数据库查询/分页。没有引入分布式锁、消息队列或把 Redis 当名额真相。
@@ -64,6 +64,6 @@ $env:PETLIFE_INTEGRATION='true'
 - 没有第三方支付、短信、员工、多店、寄养、遛宠、商城或社交；非 dev/test 模式没有可用支付实现，当前不能直接以prod运行真实收款。
 - 本地文件支持JDK可解码的JPEG/PNG；WebP需要额外ImageIO解码器，默认环境不支持时明确拒绝。落盘后数据库提交前若进程崩溃，可能留下无记录文件，需人工核对；任务仅清理有记录且一天未绑定的文件。
 - 单实例按来源IP限流、固定上海时区、单一共享资源池、每单一宠一服务；没有refresh token。离线恢复经营者密码未提供自动化工具，需受控数据库维护并递增token_version。
-- 浏览器自动化通道当前不可用，未声称完成截图级浏览器回归；Vue 生产构建已通过，页面通过真实接口读取数据。数据库迁移和演示初始化已提供。
+- 浏览器回归使用已安装 Chrome 与独立测试数据库完成；截图和脚本输出保存在被 Git 忽略的 `.runtime`。真实 Redis 7、Docker Compose 和生产支付仍未专项实测。
 
 复现从 [运行与验证](08-running-and-verification.md) 开始。配置示例不含真实密钥；本次临时工具、数据库数据、测试密钥与日志保存在被Git忽略的 `.tools` / `.runtime`，不是项目启动依赖。

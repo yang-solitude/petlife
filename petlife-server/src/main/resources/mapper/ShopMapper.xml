@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.ShopMapper">
+  <select id="lockShop" resultType="java.util.LinkedHashMap">
+    SELECT * FROM shop WHERE id=1 FOR UPDATE
+  </select>
+
+  <update id="updateShop">
+    UPDATE shop SET name=#{p.name},address=#{p.address},contact_phone=#{p.phone},description=#{p.description},cover_asset_id=#{p.cover},version=version+1 WHERE id=1 AND version=#{p.version}
+  </update>
+
+  <update id="updateOperationStatus">
+    UPDATE shop SET operation_status=#{p.state},version=version+1 WHERE id=1 AND version=#{p.version}
+  </update>
+
+  <select id="findActiveAppointments" resultType="java.util.LinkedHashMap">
+    SELECT id,order_no,start_at,end_at,status FROM service_order WHERE shop_id=1 AND status IN ('PENDING_PAYMENT','PENDING_SERVICE','IN_SERVICE') ORDER BY start_at,id
+  </select>
+
+  <delete id="deleteBusinessHours">
+    DELETE FROM shop_business_hour WHERE shop_id=1
+  </delete>
+
+  <insert id="insertShopBusinessHour" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO shop_business_hour
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">shop_id,</if>
+      <if test="p.containsKey('weekday')">weekday,</if>
+      <if test="p.containsKey('start_time')">start_time,</if>
+      <if test="p.containsKey('end_time')">end_time,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">#{p.shop_id},</if>
+      <if test="p.containsKey('weekday')">#{p.weekday},</if>
+      <if test="p.containsKey('start_time')">#{p.start_time},</if>
+      <if test="p.containsKey('end_time')">#{p.end_time},</if>
+    </trim>
+  </insert>
+
+  <update id="incrementVersion">
+    UPDATE shop SET version=version+1 WHERE id=1
+  </update>
+</mapper>

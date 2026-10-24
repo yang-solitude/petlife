@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.AccountMapper">
+  <select id="findByUsername" resultType="com.petlife.entity.Account">
+    SELECT id,username,password_hash,nickname,role,enabled,token_version FROM account WHERE username=#{username}
+  </select>
+</mapper>

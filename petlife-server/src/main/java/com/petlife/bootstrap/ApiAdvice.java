@@ -8,8 +8,8 @@ import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.server.*;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
@@ -36,7 +36,7 @@ public class ApiAdvice implements ResponseBodyAdvice<Object> {
 
   @ExceptionHandler(BusinessException.class)
   ResponseEntity<?> business(BusinessException ex) {
-    return error(ex.status(), ex.code(), ex.getMessage());
+    return ResponseEntity.status(ex.status()).body(new ApiResponse<>(ex.code(), ex.getMessage(), wire(ex.details()), MDC.get("traceId")));
   }
 
   @ExceptionHandler({

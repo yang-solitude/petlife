@@ -19,4 +19,5 @@ public class StatisticsController {
       @RequestParam(required = false) OffsetDateTime to) {
     return ApiResponse.ok(service.overview(from, to));
   }
+
 }

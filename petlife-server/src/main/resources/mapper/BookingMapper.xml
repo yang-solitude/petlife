@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.BookingMapper">
+  <select id="countCoveringBusinessHours" resultType="long">
+    SELECT COUNT(*) FROM shop_business_hour WHERE shop_id=1 AND weekday=#{p.day} AND start_time&lt;=#{p.start} AND end_time&gt;=#{p.end}
+  </select>
+
+  <select id="findSlots" resultType="java.util.LinkedHashMap">
+    SELECT * FROM booking_slot WHERE shop_id=1 AND start_at&gt;=#{p.start} AND start_at&lt;#{p.end} ORDER BY start_at <if test="p.lock">FOR UPDATE</if>
+  </select>
+
+  <update id="increaseReservedCount">
+    UPDATE booking_slot SET reserved_count=reserved_count+1 WHERE id=#{p.id} AND shop_id=1 AND enabled=1 AND reserved_count&lt;capacity
+  </update>
+
+  <insert id="insertOrderSlot">
+    INSERT INTO order_slot(order_id,slot_id,shop_id) VALUES(#{p.order},#{p.slot},1)
+  </insert>
+
+  <select id="lockOrderSlots" resultType="java.util.LinkedHashMap">
+    SELECT s.id FROM booking_slot s JOIN order_slot os ON os.slot_id=s.id WHERE os.order_id=#{p.id} ORDER BY s.start_at FOR UPDATE
+  </select>
+
+  <update id="decreaseReservedCount">
+    UPDATE booking_slot SET reserved_count=reserved_count-1 WHERE id=#{p.id} AND reserved_count&gt;0
+  </update>
+
+  <select id="currentTime" resultType="java.time.LocalDateTime">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+
+  <select id="findOwnedPet" resultType="java.util.LinkedHashMap">
+    SELECT * FROM pet_profile WHERE id=#{p.id} AND user_id=#{p.u} AND deleted_at IS NULL
+  </select>
+
+  <select id="findService" resultType="java.util.LinkedHashMap">
+    SELECT s.* FROM service_item s JOIN service_category c ON c.id=s.category_id AND c.enabled=1 AND c.deleted_at IS NULL WHERE s.id=#{p.id} AND s.shop_id=1 AND s.deleted_at IS NULL
+  </select>
+
+  <select id="findShopOperation" resultType="java.util.LinkedHashMap">
+    SELECT operation_status FROM shop WHERE id=1
+  </select>
+
+  <select id="findBusinessHours" resultType="java.util.LinkedHashMap">
+    SELECT start_time,end_time FROM shop_business_hour WHERE shop_id=1 AND weekday=#{p.day} ORDER BY start_time
+  </select>
+
+  <select id="lockShop" resultType="java.util.LinkedHashMap">
+    SELECT id FROM shop WHERE id=1 FOR UPDATE
+  </select>
+
+<select id="lockSlotAtStart" resultType="java.util.LinkedHashMap">
+    SELECT * FROM booking_slot WHERE shop_id=1 AND start_at=#{p.start} FOR UPDATE
+  </select>
+
+  <update id="updateSlot">
+    UPDATE booking_slot SET capacity=#{p.capacity},enabled=#{p.enabled} WHERE id=#{p.id}
+  </update>
+
+  <insert id="insertBookingSlot" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO booking_slot
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">shop_id,</if>
+      <if test="p.containsKey('start_at')">start_at,</if>
+      <if test="p.containsKey('end_at')">end_at,</if>
+      <if test="p.containsKey('capacity')">capacity,</if>
+      <if test="p.containsKey('reserved_count')">reserved_count,</if>
+      <if test="p.containsKey('enabled')">enabled,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">#{p.shop_id},</if>
+      <if test="p.containsKey('start_at')">#{p.start_at},</if>
+      <if test="p.containsKey('end_at')">#{p.end_at},</if>
+      <if test="p.containsKey('capacity')">#{p.capacity},</if>
+      <if test="p.containsKey('reserved_count')">#{p.reserved_count},</if>
+      <if test="p.containsKey('enabled')">#{p.enabled},</if>
+    </trim>
+  </insert>
+  <select id="findDay" resultType="java.util.LinkedHashMap">SELECT date,closed,reason FROM booking_day WHERE date=#{p.date}</select>
+  <insert id="saveDay">INSERT INTO booking_day(date,closed,reason) VALUES(#{p.date},#{p.closed},#{p.reason}) ON DUPLICATE KEY UPDATE closed=#{p.closed},reason=#{p.reason}</insert>
+  <select id="conflictingOrders" resultType="java.util.LinkedHashMap">
+    SELECT id,order_no,start_at,end_at,status FROM service_order
+    WHERE shop_id=1 AND status IN ('PENDING_PAYMENT','PENDING_SERVICE','IN_SERVICE')
+    AND start_at&lt;#{p.end} AND end_at&gt;#{p.start} ORDER BY start_at,id
+  </select>
+</mapper>

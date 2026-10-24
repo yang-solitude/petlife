@@ -2,20 +2,15 @@ package com.petlife.review;
 
 import com.petlife.common.ApiResponse;
 import com.petlife.identity.Access;
-import jakarta.validation.Valid;
+import com.petlife.review.dto.*;
 import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1")
 public class ReviewController {
-  public record ReviewInput(
-      @NotNull @Min(1) @Max(5) Integer rating, @NotBlank @Size(max = 1000) String content) {}
-
-  public record Visibility(
-      @NotNull @Pattern(regexp = "VISIBLE|HIDDEN") String visibility,
-      @NotBlank @Size(max = 500) String reason) {}
 
   private final ReviewService service;
   private final Access access;
@@ -29,7 +24,7 @@ public class ReviewController {
   public ApiResponse<?> create(
       @PathVariable long id,
       @RequestHeader("Idempotency-Key") String key,
-      @Valid @RequestBody ReviewInput r) {
+      @Valid @RequestBody ReviewInputRequest r) {
     return ApiResponse.ok(service.create(access.current(), id, key, r));
   }
 
@@ -54,7 +49,7 @@ public class ReviewController {
   }
 
   @PutMapping("/merchant/reviews/{id}/visibility")
-  public ApiResponse<?> moderate(@PathVariable long id, @Valid @RequestBody Visibility r) {
+  public ApiResponse<?> moderate(@PathVariable long id, @Valid @RequestBody ReviewVisibilityRequest r) {
     service.moderate(access.current(), id, r);
     return ApiResponse.ok(Map.of());
   }

@@ -1,9 +1,9 @@
 package com.petlife.identity;
 
-import static com.petlife.infrastructure.Database.*;
-
+import static com.petlife.infrastructure.RowValues.*;
 import com.petlife.common.BusinessException;
-import com.petlife.infrastructure.Database;
+import com.petlife.infrastructure.MapperResults;
+import com.petlife.mapper.AccessMapper;
 import java.util.Map;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -11,10 +11,10 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class Access {
-  private final Database db;
+  private final AccessMapper mapper;
 
-  public Access(Database db) {
-    this.db = db;
+  public Access(AccessMapper mapper) {
+    this.mapper = mapper;
   }
 
   public Actor current() {
@@ -27,17 +27,13 @@ public class Access {
 
   public void lock(Actor actor) {
     var row =
-        db.one(
-            "SELECT id,role,enabled,token_version FROM account WHERE id=:id FOR SHARE",
-            Map.of("id", actor.id()));
+        MapperResults.required(mapper.lockAccount(Map.of("id", actor.id())));
     if (!bool(row, "enabled")
         || id(row, "token_version") != actor.tokenVersion()
         || !actor.role().equals(str(row, "role")))
       throw new BusinessException(401, "TOKEN_REVOKED", "登录已失效");
     if (actor.merchant()
-        && db.count(
-                "SELECT COUNT(*) FROM shop WHERE id=1 AND owner_account_id=:id",
-                Map.of("id", actor.id()))
+        && mapper.countOwnedShops(Map.of("id", actor.id()))
             != 1) throw new BusinessException(403, "FORBIDDEN", "无本店经营权限");
   }
 

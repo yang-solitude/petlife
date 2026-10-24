@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.PublicCacheMapper">
+  <insert id="insertCacheInvalidationTask" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO cache_invalidation_task
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('cache_key')">cache_key,</if>
+      <if test="p.containsKey('status')">status,</if>
+      <if test="p.containsKey('attempts')">attempts,</if>
+      <if test="p.containsKey('next_attempt_at')">next_attempt_at,</if>
+      <if test="p.containsKey('last_error')">last_error,</if>
+      <if test="p.containsKey('processed_at')">processed_at,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('cache_key')">#{p.cache_key},</if>
+      <if test="p.containsKey('status')">#{p.status},</if>
+      <if test="p.containsKey('attempts')">#{p.attempts},</if>
+      <if test="p.containsKey('next_attempt_at')">#{p.next_attempt_at},</if>
+      <if test="p.containsKey('last_error')">#{p.last_error},</if>
+      <if test="p.containsKey('processed_at')">#{p.processed_at},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+    </trim>
+  </insert>
+
+  <select id="findPendingTasks" resultType="java.util.LinkedHashMap">
+    SELECT * FROM cache_invalidation_task WHERE status='PENDING' AND next_attempt_at&lt;=CURRENT_TIMESTAMP(3) ORDER BY id LIMIT 100
+  </select>
+
+  <update id="markDone">
+    UPDATE cache_invalidation_task SET status='DONE',processed_at=CURRENT_TIMESTAMP(3) WHERE id=#{p.id}
+  </update>
+
+  <update id="reschedule">
+    UPDATE cache_invalidation_task SET attempts=attempts+1,next_attempt_at=CURRENT_TIMESTAMP(3)+INTERVAL 1 MINUTE,last_error='Redis unavailable' WHERE id=#{p.id}
+  </update>
+
+  <delete id="deleteCompletedTasks">
+    DELETE FROM cache_invalidation_task WHERE status='DONE' AND processed_at&lt;CURRENT_TIMESTAMP(3)-INTERVAL 7 DAY
+  </delete>
+</mapper>

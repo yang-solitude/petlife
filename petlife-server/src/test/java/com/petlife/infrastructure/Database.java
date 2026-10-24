@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Component;
 
 /** Explicit, bound-parameter SQL for transaction/locking operations; never accepts client SQL. */
-@Component
+@org.springframework.boot.test.context.TestComponent
 public class Database {
   private final NamedParameterJdbcTemplate jdbc;
   private final DataSource source;

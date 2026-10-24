@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.StatisticsMapper">
+  <select id="currentTime" resultType="java.time.LocalDateTime">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+
+  <select id="summarizePayments" resultType="java.util.LinkedHashMap">
+    SELECT COUNT(*) AS count,COALESCE(SUM(amount),0) AS amount FROM payment_record WHERE paid_at&gt;=#{p.from} AND paid_at&lt;#{p.to}
+  </select>
+
+  <select id="summarizeRefunds" resultType="java.util.LinkedHashMap">
+    SELECT COUNT(*) AS count,COALESCE(SUM(amount),0) AS amount FROM refund_record WHERE refunded_at&gt;=#{p.from} AND refunded_at&lt;#{p.to}
+  </select>
+
+  <select id="countCreatedOrders" resultType="long">
+    SELECT COUNT(*) FROM service_order WHERE shop_id=1 AND created_at&gt;=#{p.from} AND created_at&lt;#{p.to}
+  </select>
+
+  <select id="countCompletedOrders" resultType="long">
+    SELECT COUNT(*) FROM service_order WHERE shop_id=1 AND completed_at&gt;=#{p.from} AND completed_at&lt;#{p.to}
+  </select>
+
+  <select id="countNoShows" resultType="long">
+    SELECT COUNT(*) FROM service_order WHERE shop_id=1 AND no_show_at&gt;=#{p.from} AND no_show_at&lt;#{p.to}
+  </select>
+
+  <select id="groupAppointments" resultType="java.util.LinkedHashMap">
+    SELECT DATE(start_at) AS date,status,COUNT(*) AS count FROM service_order WHERE shop_id=1 AND start_at&gt;=#{p.from} AND start_at&lt;#{p.to} GROUP BY DATE(start_at),status ORDER BY date,status
+  </select>
+
+  <select id="summarizeReviews" resultType="java.util.LinkedHashMap">
+    SELECT COUNT(*) AS count,AVG(rating) AS average_rating FROM review WHERE shop_id=1 AND visibility='VISIBLE' AND created_at&gt;=#{p.from} AND created_at&lt;#{p.to}
+  </select>
+
+  <select id="summarizeUserPayments" resultType="java.util.LinkedHashMap">
+    SELECT COUNT(*) AS count,COALESCE(SUM(amount),0) AS amount FROM payment_record WHERE user_id=#{p.user} AND paid_at&gt;=#{p.from} AND paid_at&lt;#{p.to}
+  </select>
+  <select id="summarizeUserRefunds" resultType="java.util.LinkedHashMap">
+    SELECT COUNT(*) AS count,COALESCE(SUM(r.amount),0) AS amount FROM refund_record r JOIN service_order o ON o.id=r.order_id WHERE o.user_id=#{p.user} AND r.refunded_at&gt;=#{p.from} AND r.refunded_at&lt;#{p.to}
+  </select>
+  <select id="countUserCreatedOrders" resultType="long">SELECT COUNT(*) FROM service_order WHERE user_id=#{p.user} AND created_at&gt;=#{p.from} AND created_at&lt;#{p.to}</select>
+  <select id="countUserCompletedOrders" resultType="long">SELECT COUNT(*) FROM service_order WHERE user_id=#{p.user} AND completed_at&gt;=#{p.from} AND completed_at&lt;#{p.to}</select>
+  <select id="countUserCancelledOrders" resultType="long">SELECT COUNT(*) FROM service_order WHERE user_id=#{p.user} AND cancelled_at&gt;=#{p.from} AND cancelled_at&lt;#{p.to}</select>
+  <select id="groupUserAppointments" resultType="java.util.LinkedHashMap">SELECT DATE(start_at) AS date,status,COUNT(*) AS count FROM service_order WHERE user_id=#{p.user} AND start_at&gt;=#{p.from} AND start_at&lt;#{p.to} GROUP BY DATE(start_at),status ORDER BY date,status</select>
+  <select id="countCancelledOrders" resultType="long">SELECT COUNT(*) FROM service_order WHERE shop_id=1 AND cancelled_at&gt;=#{p.from} AND cancelled_at&lt;#{p.to}</select>
+  <select id="groupServices" resultType="java.util.LinkedHashMap">
+    SELECT service_name_snapshot AS name,COUNT(*) AS appointments,SUM(status='COMPLETED') AS completed FROM service_order
+    WHERE shop_id=1 AND start_at&gt;=#{p.from} AND start_at&lt;#{p.to} GROUP BY service_id,service_name_snapshot ORDER BY appointments DESC,name
+  </select>
+  <select id="groupCategories" resultType="java.util.LinkedHashMap">
+    SELECT category_name_snapshot AS name,COUNT(*) AS appointments,SUM(status='COMPLETED') AS completed FROM service_order
+    WHERE shop_id=1 AND start_at&gt;=#{p.from} AND start_at&lt;#{p.to} GROUP BY category_name_snapshot ORDER BY appointments DESC,name
+  </select>
+</mapper>

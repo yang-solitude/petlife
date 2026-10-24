@@ -1,4 +1,4 @@
-package com.petlife.identity;
+package com.petlife.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 

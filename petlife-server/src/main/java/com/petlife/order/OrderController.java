@@ -2,37 +2,15 @@ package com.petlife.order;
 
 import com.petlife.common.ApiResponse;
 import com.petlife.identity.Access;
-import jakarta.validation.Valid;
+import com.petlife.order.dto.*;
 import jakarta.validation.constraints.*;
-import java.math.BigDecimal;
+import jakarta.validation.Valid;
 import java.time.*;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1")
 public class OrderController {
-  public record QuoteRequest(
-      @NotNull @Positive Long petId,
-      @NotNull @Positive Long serviceId,
-      @NotNull OffsetDateTime startAt,
-      @Positive Long userCouponId) {}
-
-  public record Create(
-      @NotNull @Positive Long petId,
-      @NotNull @Positive Long serviceId,
-      @NotNull OffsetDateTime startAt,
-      @Positive Long userCouponId,
-      @NotNull @PositiveOrZero Integer expectedServiceVersion,
-      @NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2)
-          BigDecimal expectedOriginalAmount,
-      @NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2)
-          BigDecimal expectedDiscountAmount,
-      @NotNull @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal expectedPayableAmount,
-      @Size(max = 500) String remark) {}
-
-  public record Reason(@NotBlank @Size(max = 500) String reason) {}
-
-  public record CheckIn(@NotBlank @Size(max = 128) String verificationCode) {}
 
   private final OrderService service;
   private final Access access;
@@ -43,14 +21,19 @@ public class OrderController {
   }
 
   @PostMapping("/me/order-quotes")
-  public ApiResponse<?> quote(@Valid @RequestBody QuoteRequest r) {
+  public ApiResponse<?> quote(@Valid @RequestBody OrderQuoteRequest r) {
     return ApiResponse.ok(service.quote(access.current(), r));
   }
 
   @PostMapping("/me/orders")
   public ApiResponse<?> create(
-      @Valid @RequestBody Create r, @RequestHeader("Idempotency-Key") String key) {
+      @Valid @RequestBody OrderCreateRequest r, @RequestHeader("Idempotency-Key") String key) {
     return ApiResponse.ok(service.create(access.current(), r, key));
+  }
+
+  @GetMapping("/me/order-requests/{key}")
+  public ApiResponse<?> creationResult(@PathVariable String key) {
+    return ApiResponse.ok(service.creationResult(access.current(), key));
   }
 
   @GetMapping({"/me/orders", "/merchant/orders"})
@@ -58,9 +41,10 @@ public class OrderController {
       @RequestParam(required = false) String status,
       @RequestParam(required = false) LocalDate dateFrom,
       @RequestParam(required = false) LocalDate dateTo,
+      @RequestParam(required = false) String keyword,
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(defaultValue = "20") int size) {
-    return ApiResponse.ok(service.list(access.current(), status, dateFrom, dateTo, page, size));
+    return ApiResponse.ok(service.list(access.current(), status, dateFrom, dateTo, keyword, page, size));
   }
 
   @GetMapping({"/me/orders/{id}", "/merchant/orders/{id}"})
@@ -77,7 +61,7 @@ public class OrderController {
   public ApiResponse<?> cancel(
       @PathVariable long id,
       @RequestHeader("Idempotency-Key") String key,
-      @Valid @RequestBody Reason reason) {
+      @Valid @RequestBody OrderReasonRequest reason) {
     return ApiResponse.ok(service.action(access.current(), id, "CANCEL", key, reason.reason()));
   }
 
@@ -85,7 +69,7 @@ public class OrderController {
   public ApiResponse<?> checkIn(
       @PathVariable long id,
       @RequestHeader("Idempotency-Key") String key,
-      @Valid @RequestBody CheckIn r) {
+      @Valid @RequestBody OrderCheckInRequest r) {
     return ApiResponse.ok(
         service.action(access.current(), id, "CHECK_IN", key, r.verificationCode()));
   }

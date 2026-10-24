@@ -35,6 +35,7 @@
 | --- | --- | --- |
 | POST | `/auth/register` | 匿名；username/password/nickname，仅创建 USER；用户名唯一冲突 409 |
 | POST | `/auth/login` | 匿名；username/password → accessToken、expiresIn、account{id,nickname,role}；禁用账号拒绝 |
+| POST | `/auth/merchant/login` | 匿名；店长入口，username/password 必须对应 MERCHANT；顾客账号会返回 LOGIN_ROLE_MISMATCH |
 | POST | `/auth/logout` | 本账号；token_version 递增，退出全部会话 |
 | GET | `/profile` | 本账号资料和当前有效角色 |
 | PATCH | `/profile` | nickname/phone/avatarAssetId 白名单；手机号不表示已验证 |
@@ -63,7 +64,9 @@
 | 方法 | 路径 | 行为与主要输入/输出 |
 | --- | --- | --- |
 | POST | `/me/orders` | [幂等] petId/serviceId/startAt/userCouponId?、expectedServiceVersion、expectedOriginalAmount、expectedDiscountAmount、expectedPayableAmount、remark?；服务器重算并比对后占位下单 |
-| GET | `/me/orders` | status/page/size；仅本人，摘要、预约时间、支付剩余时间 |
+| GET | `/me/order-requests/{key}` | 按本人 CREATE_ORDER 幂等键查询已提交订单；未查到返回404，重试仍须使用原键 |
+| GET | `/me/orders` | status/dateFrom/dateTo/keyword/page/size；按预约时间排序，仅本人，摘要与 allowedActions |
+| GET | `/me/statistics/overview` | from/to，带 +08:00，左闭右开，最多90天；本人预约、完成、取消、收款、退款及净收款 |
 | GET | `/me/orders/{orderId}` | 本人快照、状态、财务状态、时间线、付款/退款摘要、serverTime、可用动作；待服务时返回本人核销凭证 |
 | POST | `/me/orders/{orderId}/mock-payment` | [幂等] 无金额输入；仅本人 dev/test；返回 paymentNo/paidAt/amount/currentOrderStatus |
 | POST | `/me/orders/{orderId}/cancel` | [幂等] reason（1～500 字）；按支付前后和时间规则处理；返回状态、退款号/金额、是否释放/退券结果 |
@@ -118,10 +121,12 @@ GET 接口不隐式释放名额或改变订单状态；若任务尚未处理过�
 | GET/PUT | `/merchant/shop/business-hours` | 星期区间数组 + expectedVersion；在门店锁下整体校验，不得影响已有预约，成功递增门店版本 |
 | GET/POST | `/merchant/services` | 本店分页/创建草稿；categoryId/name/price/durationMinutes/petSpecies/minWeightKg/maxWeightKg 等 |
 | GET/PUT | `/merchant/services/{serviceId}` | 仅本店，expectedVersion；修改递增 version，历史订单不变 |
+| DELETE | `/merchant/services/{serviceId}` | expectedVersion 查询参数；软删除并下架，保留历史快照与已预约履约能力 |
 | PUT | `/merchant/services/{serviceId}/status` | ON_SALE/OFF_SALE，expectedVersion；发布必须已有有效分类和完整适用信息 |
 | GET | `/merchant/booking-slots` | date；本店全部片的 capacity/reservedCount/enabled |
 | PUT | `/merchant/booking-slots` | date + items[{startTime,capacity,enabled}]；每次最多 48 片，全部成功或回滚；保留所有既有占位 |
-| GET | `/merchant/orders` | status/dateFrom/dateTo/page/size，强制本店；顾客联系资料仅履约所需最小范围 |
+| GET/PUT | `/merchant/booking-day` | 查询 date；写入 date/closed/reason；指定日期休息不得破坏已有预约 |
+| GET | `/merchant/orders` | status/dateFrom/dateTo/keyword/page/size，按预约时间排序，摘要含 allowedActions；强制本店 |
 | GET | `/merchant/orders/{orderId}` | 本店订单快照与状态日志，不返回本人用户核销明文 |
 | POST | `/merchant/orders/{orderId}/check-in` | [幂等] verificationCode；本店、合法时间窗、待服务；返回首次 checkedInAt 与当前状态 |
 | POST | `/merchant/orders/{orderId}/complete` | [幂等] 本店服务中 → 已完成；返回 completedAt |
@@ -139,6 +144,7 @@ GET 接口不隐式释放名额或改变订单状态；若任务尚未处理过�
 | PUT | `/merchant/customers/{accountId}/enabled` | enabled/reason；仅 USER，停用时递增 token_version；不能停用经营者或变更角色 |
 | GET/POST | `/merchant/categories` | 全状态分类列表/新建 |
 | PUT | `/merchant/categories/{categoryId}` | name/sortOrder/enabled，已有引用不物理删除 |
+| DELETE | `/merchant/categories/{categoryId}` | 软删除；存在未删除服务时拒绝，需先迁移或删除服务 |
 | GET | `/merchant/reviews` | visibility/page/size，仅本店 |
 | PUT | `/merchant/reviews/{reviewId}/visibility` | VISIBLE/HIDDEN + reason；只改治理属性，记录审计；顾客可在本人评价页看到隐藏及原因 |
 

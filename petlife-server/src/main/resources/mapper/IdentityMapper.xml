@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.IdentityMapper">
+  <select id="findProfile" resultType="com.petlife.identity.vo.AccountProfile">
+    SELECT id,username,nickname,phone,avatar_asset_id,role FROM account WHERE id=#{p.id}
+  </select>
+
+  <update id="updateProfile">
+    UPDATE account SET nickname=#{p.nickname},phone=#{p.phone},avatar_asset_id=#{p.avatar} WHERE id=#{p.id}
+  </update>
+
+  <select id="lockAccount" resultType="java.util.LinkedHashMap">
+    SELECT id FROM account WHERE id=#{p.id} FOR UPDATE
+  </select>
+
+  <update id="incrementTokenVersion">
+    UPDATE account SET token_version=token_version+1 WHERE id=#{p.id}
+  </update>
+
+  <select id="lockAccountForPasswordChange" resultType="java.util.LinkedHashMap">
+    SELECT id FROM account WHERE id=#{p.id} FOR UPDATE
+  </select>
+
+  <update id="updatePassword">
+    UPDATE account SET password_hash=#{p.hash},token_version=token_version+1 WHERE id=#{p.id}
+  </update>
+
+  <select id="findCustomers" resultType="java.util.LinkedHashMap">
+    SELECT id,username,nickname,enabled,created_at FROM account WHERE role='USER' <if test="p.name != null">AND username LIKE #{p.name}</if> <if test="p.enabled != null">AND enabled=#{p.enabled}</if> ORDER BY id DESC LIMIT #{p.limit} OFFSET #{p.offset}
+  </select>
+
+  <select id="countCustomers" resultType="long">
+    SELECT COUNT(*) FROM account WHERE role='USER' <if test="p.name != null">AND username LIKE #{p.name}</if> <if test="p.enabled != null">AND enabled=#{p.enabled}</if>
+  </select>
+
+  <select id="lockCustomer" resultType="java.util.LinkedHashMap">
+    SELECT id FROM account WHERE id=#{p.id} AND role='USER' FOR UPDATE
+  </select>
+
+  <update id="updateCustomerEnabled">
+    UPDATE account SET enabled=#{p.enabled},token_version=token_version+1 WHERE id=#{p.id} AND role='USER'
+  </update>
+</mapper>

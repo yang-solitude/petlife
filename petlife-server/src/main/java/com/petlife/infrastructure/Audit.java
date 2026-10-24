@@ -1,23 +1,22 @@
 package com.petlife.infrastructure;
 
-import static com.petlife.infrastructure.Database.*;
-
+import static com.petlife.infrastructure.RowValues.*;
 import com.petlife.identity.Actor;
+import com.petlife.infrastructure.MapperResults;
+import com.petlife.mapper.AuditMapper;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
 @Component
 public class Audit {
-  private final Database db;
+  private final AuditMapper mapper;
 
-  public Audit(Database db) {
-    this.db = db;
+  public Audit(AuditMapper mapper) {
+    this.mapper = mapper;
   }
 
   public void log(Actor actor, String action, String target, long id, String reason) {
-    db.insert(
-        "audit_log",
-        args(
+    MapperResults.insert(args(
             "actor_id",
             actor.id(),
             "action",
@@ -29,6 +28,6 @@ public class Audit {
             "reason",
             reason,
             "trace_id",
-            MDC.get("traceId")));
+            MDC.get("traceId")), mapper::insertAuditLog);
   }
 }

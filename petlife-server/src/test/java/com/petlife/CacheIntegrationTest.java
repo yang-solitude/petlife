@@ -27,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "petlife.cache-enabled=true"
     })
 @ActiveProfiles("test")
+@org.springframework.context.annotation.Import(DatabaseTestConfiguration.class)
 @org.springframework.test.context.ContextConfiguration(initializers = IsolatedTestDatabase.class)
 @EnabledIfEnvironmentVariable(named = "PETLIFE_INTEGRATION", matches = "true")
 class CacheIntegrationTest {

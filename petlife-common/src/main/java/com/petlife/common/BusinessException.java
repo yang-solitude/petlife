@@ -3,6 +3,10 @@ package com.petlife.common;
 public class BusinessException extends RuntimeException {
   private final int status;
   private final String code;
+  private Object details;
+
+  public BusinessException withDetails(Object details) { this.details = details; return this; }
+  public Object details() { return details; }
 
   public BusinessException(int status, String code, String message) {
     super(message);

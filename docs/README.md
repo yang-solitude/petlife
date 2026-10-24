@@ -14,6 +14,7 @@
 | [08 运行与验证](08-running-and-verification.md) | 环境、初始化、账号、启动、数据库迁移和测试命令 |
 | [09 交付与测试报告](09-delivery-and-test-report.md) | 已完成功能、实际执行检查、技术取舍和未验证项 |
 | [10 前端交付说明](10-frontend-delivery.md) | Vue 3 页面、视觉方案、接口连接、启动和构建验证 |
+| [11 预约与门店经营闭环](11-booking-and-operations.md) | 服务排班、预约支付、取消退款、两端一致性和演示步骤 |
 | [OpenAPI](openapi.json) / [HTTP 示例](api-examples.http) | 从运行应用导出的契约、手工闭环请求 |
 
 ## 已确定的首版决策

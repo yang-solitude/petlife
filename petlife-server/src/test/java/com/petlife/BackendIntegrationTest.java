@@ -47,6 +47,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @org.springframework.test.context.ContextConfiguration(initializers = IsolatedTestDatabase.class)
 @ActiveProfiles("test")
+@org.springframework.context.annotation.Import(DatabaseTestConfiguration.class)
 @EnabledIfEnvironmentVariable(named = "PETLIFE_INTEGRATION", matches = "true")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -59,6 +60,9 @@ class BackendIntegrationTest {
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired ReviewController reviews;
+  @Autowired com.petlife.catalog.CatalogService catalog;
+  @Autowired com.petlife.statistics.StatisticsService statistics;
+  @Autowired com.petlife.shop.ShopService shopService;
   Actor user, other, owner;
   long pet, service;
   LocalDateTime start;
@@ -125,13 +129,13 @@ class BackendIntegrationTest {
     return UUID.randomUUID().toString();
   }
 
-  OrderController.Create input(long p, LocalDateTime s, Long coupon) {
+  com.petlife.order.dto.OrderCreateRequest input(long p, LocalDateTime s, Long coupon) {
     var quote =
         orders.quote(
             user,
-            new OrderController.QuoteRequest(
+            new com.petlife.order.dto.OrderQuoteRequest(
                 p, service, s.atOffset(ZoneOffset.ofHours(8)), coupon));
-    return new OrderController.Create(
+    return new com.petlife.order.dto.OrderCreateRequest(
         p,
         service,
         s.atOffset(ZoneOffset.ofHours(8)),
@@ -220,7 +224,7 @@ class BackendIntegrationTest {
   @Order(1)
   void migrationsAndSingletonConstraints() {
     assertThat(db.count("SELECT COUNT(*) FROM flyway_schema_history WHERE success=1", Map.of()))
-        .isEqualTo(2);
+        .isEqualTo(3);
     assertThatThrownBy(
             () ->
                 db.update(
@@ -275,7 +279,7 @@ class BackendIntegrationTest {
         i -> {
           try {
             var r =
-                new OrderController.Create(
+                new com.petlife.order.dto.OrderCreateRequest(
                     pets.get(i),
                     service,
                     base.startAt(),
@@ -326,7 +330,7 @@ class BackendIntegrationTest {
     concurrent(6, i -> ids.add(id(orders.create(user, request, same), "orderId")));
     assertThat(ids.stream().distinct().count()).isEqualTo(1);
     var changed =
-        new OrderController.Create(
+        new com.petlife.order.dto.OrderCreateRequest(
             pet,
             service,
             request.startAt(),
@@ -494,12 +498,12 @@ class BackendIntegrationTest {
     authenticate(user);
     Map<String, Object> review =
         (Map<String, Object>)
-            reviews.create(id, key(), new ReviewController.ReviewInput(5, "服务很好")).data();
+            reviews.create(id, key(), new com.petlife.review.dto.ReviewInputRequest(5, "服务很好")).data();
     long reviewId = ((Number) review.get("reviewId")).longValue();
-    assertThatThrownBy(() -> reviews.create(id, key(), new ReviewController.ReviewInput(4, "重复评价")))
+    assertThatThrownBy(() -> reviews.create(id, key(), new com.petlife.review.dto.ReviewInputRequest(4, "重复评价")))
         .isInstanceOf(BusinessException.class);
     authenticate(owner);
-    reviews.moderate(reviewId, new ReviewController.Visibility("HIDDEN", "测试治理"));
+    reviews.moderate(reviewId, new com.petlife.review.dto.ReviewVisibilityRequest("HIDDEN", "测试治理"));
     SecurityContextHolder.clearContext();
     assertThat(
             db.count(
@@ -516,7 +520,7 @@ class BackendIntegrationTest {
   @Test
   @Order(9)
   void httpSecurityWireContractAndOpenApi() throws Exception {
-    String token = identity.login("user_a", "IntegrationUser123!").get("accessToken").toString();
+    String token = identity.login("user_a", "IntegrationUser123!").accessToken().toString();
     mvc.perform(get("/api/v1/public/shop"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.traceId").isNotEmpty());
@@ -526,7 +530,7 @@ class BackendIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data[0].id").isString());
     String otherToken =
-        identity.login("user_b", "IntegrationUser123!").get("accessToken").toString();
+        identity.login("user_b", "IntegrationUser123!").accessToken().toString();
     mvc.perform(get("/api/v1/me/pets/" + pet).header("Authorization", "Bearer " + otherToken))
         .andExpect(status().isNotFound());
     mvc.perform(get("/v3/api-docs"))
@@ -589,10 +593,10 @@ class BackendIntegrationTest {
         .extracting("code")
         .isEqualTo("PET_BOOKING_OVERLAP");
     var slots =
-        new com.petlife.booking.BookingController.Slots(
+        new com.petlife.booking.dto.BookingSlotsRequest(
             start.toLocalDate(),
             List.of(
-                new com.petlife.booking.BookingController.Slot(
+                new com.petlife.booking.dto.BookingSlotRequest(
                     start.plusHours(5).toLocalTime(), 0, true)));
     assertThatThrownBy(() -> booking.configure(owner, slots))
         .isInstanceOf(BusinessException.class)
@@ -728,9 +732,9 @@ class BackendIntegrationTest {
   @Order(17)
   void uploadedImagesValidateContentAndOwnership() throws Exception {
     String authorization =
-        "Bearer " + identity.login("user_a", "IntegrationUser123!").get("accessToken");
+        "Bearer " + identity.login("user_a", "IntegrationUser123!").accessToken();
     String stranger =
-        "Bearer " + identity.login("user_b", "IntegrationUser123!").get("accessToken");
+        "Bearer " + identity.login("user_b", "IntegrationUser123!").accessToken();
     var image = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
     var bytes = new java.io.ByteArrayOutputStream();
     javax.imageio.ImageIO.write(image, "png", bytes);
@@ -797,7 +801,7 @@ class BackendIntegrationTest {
         "UPDATE refund_record SET refunded_at='2020-01-02 00:00:00' WHERE order_id=:id",
         Map.of("id", id));
     String merchant =
-        "Bearer " + identity.login("owner", "IntegrationOwner123!").get("accessToken");
+        "Bearer " + identity.merchantLogin("owner", "IntegrationOwner123!").accessToken();
     mvc.perform(
             get("/api/v1/merchant/statistics/overview")
                 .param("from", "2020-01-02T00:00:00+08:00")
@@ -821,9 +825,9 @@ class BackendIntegrationTest {
   @Test
   @Order(15)
   void realHttpBookingToReviewAndManagement() throws Exception {
-    String token = identity.login("user_a", "IntegrationUser123!").get("accessToken").toString();
+    String token = identity.login("user_a", "IntegrationUser123!").accessToken().toString();
     String merchantToken =
-        identity.login("owner", "IntegrationOwner123!").get("accessToken").toString();
+        identity.merchantLogin("owner", "IntegrationOwner123!").accessToken().toString();
     String authorization = "Bearer " + token;
     String merchant = "Bearer " + merchantToken;
     var p =
@@ -932,5 +936,116 @@ class BackendIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"enabled\":false,\"reason\":\"invalid\"}"))
         .andExpect(status().isNotFound());
+  }
+
+  @Test
+  @Order(19)
+  void loginEntrancesEnforceRolesAndRegistrationPersistsHashedPassword() throws Exception {
+    String ownerCredentials = json.writeValueAsString(args("username", "owner", "password", "IntegrationOwner123!"));
+    String userCredentials = json.writeValueAsString(args("username", "user_a", "password", "IntegrationUser123!"));
+    mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(ownerCredentials))
+        .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("LOGIN_ROLE_MISMATCH"));
+    mvc.perform(post("/api/v1/auth/merchant/login").contentType(MediaType.APPLICATION_JSON).content(userCredentials))
+        .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("LOGIN_ROLE_MISMATCH"));
+    mvc.perform(post("/api/v1/auth/merchant/login").contentType(MediaType.APPLICATION_JSON).content(ownerCredentials))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.account.role").value("MERCHANT"));
+    mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(userCredentials))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.account.role").value("USER"));
+    String name = "registered_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+        .content(json.writeValueAsString(args("username", name, "password", "CustomerRegister123!", "nickname", "注册顾客"))))
+        .andExpect(status().isOk());
+    var saved = db.one("SELECT role,password_hash FROM account WHERE username=:name", Map.of("name", name));
+    assertThat(saved.get("role")).isEqualTo("USER");
+    assertThat(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().matches("CustomerRegister123!", saved.get("password_hash").toString())).isTrue();
+    mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        .content(json.writeValueAsString(args("username", name, "password", "CustomerRegister123!"))))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data.account.role").value("USER"));
+    mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+        .content(json.writeValueAsString(args("username", name + "_x", "password", "CustomerRegister123!", "nickname", "顾客", "role", "MERCHANT"))))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @Order(20)
+  void catalogChangesPreserveOrdersAndStopNewBookings() {
+    long originalService=service;
+    long category=id(catalog.category(owner,null,new com.petlife.catalog.dto.CatalogCategoryRequest("catalog-"+key(),0,true)),"categoryId");
+    var created=catalog.save(owner,null,new com.petlife.catalog.dto.CatalogServiceInputRequest(category,"护理项目","测试说明",new BigDecimal("120.00"),60,"DOG",new BigDecimal("0.10"),new BigDecimal("50.00"),null,null));
+    service=id(created,"id");
+    start=db.now().toLocalDate().plusDays(8).atTime(11,0);
+    try {
+      catalog.status(owner,service,new com.petlife.catalog.dto.CatalogServiceStatusRequest("ON_SALE",0));
+      long order=order(pet,start,null);
+      assertThatThrownBy(()->catalog.deleteCategory(owner,category)).isInstanceOf(BusinessException.class).hasMessageContaining("迁移");
+      catalog.save(owner,service,new com.petlife.catalog.dto.CatalogServiceInputRequest(category,"新名称","说明",new BigDecimal("150.00"),90,"DOG",new BigDecimal("0.10"),new BigDecimal("50.00"),null,1));
+      assertThat(orders.detail(user,order)).containsEntry("service_name_snapshot","护理项目").containsEntry("duration_minutes_snapshot",60);
+      assertThat(money(orders.detail(user,order),"payable_amount")).isEqualByComparingTo("120.00");
+      catalog.category(owner,category,new com.petlife.catalog.dto.CatalogCategoryRequest("catalog-"+key(),0,false));
+      assertThatThrownBy(()->booking.availability(user,service,pet,start.toLocalDate())).isInstanceOf(BusinessException.class);
+      @SuppressWarnings("unchecked") var publicServices=(Map<String,Object>)catalog.services(false,category,null,null,null,null,null,1,20);
+      assertThat(publicServices.get("items")).isEqualTo(List.of());
+      catalog.delete(owner,service,2);
+      assertThatThrownBy(()->input(pet,start.plusHours(3),null)).isInstanceOf(BusinessException.class);
+      orders.action(user,order,"PAY",key(),"");
+      var cancelled=orders.action(user,order,"CANCEL",key(),"顾客填写的原因");
+      assertThat(cancelled).containsEntry("status","CANCELLED").containsEntry("payment_status","REFUNDED").containsEntry("cancel_reason","顾客填写的原因");
+      catalog.deleteCategory(owner,category);
+      assertThatThrownBy(()->catalog.category(owner,category,new com.petlife.catalog.dto.CatalogCategoryRequest("不能恢复",0,true))).isInstanceOf(BusinessException.class);
+    } finally { service=originalService; }
+  }
+
+  @Test
+  @Order(21)
+  void restDaysAndCapacityChangesReturnConflictingOrders() {
+    start=db.now().toLocalDate().plusDays(9).atTime(11,0);
+    long order=order(pet,start,null);
+    var day=start.toLocalDate();
+    assertThatThrownBy(()->booking.configureDay(owner,new com.petlife.booking.dto.BookingDayRequest(day,true,"休息")))
+        .isInstanceOfSatisfying(BusinessException.class,e->{assertThat(e.code()).isEqualTo("ACTIVE_BOOKING_ON_REST_DAY");assertThat(e.details()).isNotNull();});
+    assertThatThrownBy(()->booking.configure(owner,new com.petlife.booking.dto.BookingSlotsRequest(day,List.of(new com.petlife.booking.dto.BookingSlotRequest(start.toLocalTime(),0,true)))))
+        .isInstanceOfSatisfying(BusinessException.class,e->{assertThat(e.code()).isEqualTo("CAPACITY_BELOW_RESERVED");assertThat(e.details()).isNotNull();});
+    var shop=catalog.merchantShop(owner);
+    assertThatThrownBy(()->shopService.hours(owner,new com.petlife.shop.dto.ShopHoursRequest(List.of(),(int)id(shop,"version"))))
+        .isInstanceOfSatisfying(BusinessException.class,e->{assertThat(e.code()).isEqualTo("ACTIVE_BOOKING_OUTSIDE_HOURS");assertThat(e.details()).isNotNull();});
+    cancel(order);
+    booking.configureDay(owner,new com.petlife.booking.dto.BookingDayRequest(day,true,"指定日期休息"));
+    assertThat(booking.availability(user,service,pet,day)).containsEntry("reason","SHOP_REST_DAY");
+    assertThatThrownBy(()->input(pet,start,null)).isInstanceOf(BusinessException.class).hasMessageContaining("休息");
+    booking.configureDay(owner,new com.petlife.booking.dto.BookingDayRequest(day,false,""));
+    assertThat(booking.availability(user,service,pet,day).get("starts")).isNotNull();
+  }
+
+  @Test
+  @Order(22)
+  void customerReportsIncludeAllPagesAndEnforceOwnership() throws Exception {
+    start=db.now().toLocalDate().plusDays(10).atTime(11,0);
+    for(int i=0;i<25;i++){ long id=order(pet,start,null); cancel(id); }
+    var list=orders.list(user,"CANCELLED",start.toLocalDate(),start.toLocalDate(),null,1,20);
+    assertThat(((List<?>)list.get("items"))).hasSize(20);
+    assertThat(((Number)list.get("total")).longValue()).isEqualTo(25);
+    var report=statistics.customerOverview(user,start.toLocalDate().atStartOfDay().atOffset(ZoneOffset.ofHours(8)),start.toLocalDate().plusDays(1).atStartOfDay().atOffset(ZoneOffset.ofHours(8)));
+    assertThat(((Number)report.get("appointmentCount")).longValue()).isEqualTo(25);
+    var otherReport=statistics.customerOverview(other,start.toLocalDate().atStartOfDay().atOffset(ZoneOffset.ofHours(8)),start.toLocalDate().plusDays(1).atStartOfDay().atOffset(ZoneOffset.ofHours(8)));
+    assertThat(((Number)otherReport.get("appointmentCount")).longValue()).isZero();
+    String authorization="Bearer "+identity.login("user_a","IntegrationUser123!").accessToken();
+    mvc.perform(get("/api/v1/me/statistics/overview").header("Authorization",authorization)).andExpect(status().isOk()).andExpect(jsonPath("$.data.payments.amount").isString());
+    String merchant="Bearer "+identity.merchantLogin("owner","IntegrationOwner123!").accessToken();
+    mvc.perform(get("/api/v1/me/statistics/overview").header("Authorization",merchant)).andExpect(status().isForbidden());
+  }
+
+  @Test
+  @Order(23)
+  void listActionsMatchDetailAndHonorCancellationWindow() {
+    start=db.now().toLocalDate().plusDays(11).atTime(11,0);
+    long id=order(pet,start,null);
+    orders.action(user,id,"PAY",key(),"");
+    db.update("UPDATE service_order SET start_at=CURRENT_TIMESTAMP(3)+INTERVAL 60 MINUTE,end_at=CURRENT_TIMESTAMP(3)+INTERVAL 120 MINUTE WHERE id=:id",Map.of("id",id));
+    @SuppressWarnings("unchecked") var items=(List<Map<String,Object>>)orders.list(user,null,null,null,str(orders.detail(user,id),"order_no"),1,20).get("items");
+    assertThat(items).hasSize(1);
+    assertThat(items.get(0).get("allowedActions")).isEqualTo(orders.detail(user,id).get("allowedActions"));
+    assertThat(((List<?>)items.get(0).get("allowedActions")).contains("CANCEL")).isFalse();
+    assertThat(((List<?>)orders.detail(owner,id).get("allowedActions")).contains("CHECK_IN")).isFalse();
+    cancel(id);
   }
 }

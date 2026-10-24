@@ -3,7 +3,7 @@ package com.petlife.bootstrap;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.petlife.common.ApiResponse;
-import com.petlife.identity.AccountMapper;
+import com.petlife.mapper.AccountMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -97,6 +97,7 @@ public class SecurityConfiguration {
           a.requestMatchers(
                   "/api/v1/auth/register",
                   "/api/v1/auth/login",
+                  "/api/v1/auth/merchant/login",
                   "/api/v1/public/**",
                   "/actuator/health")
               .permitAll();

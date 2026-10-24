@@ -5,10 +5,9 @@ server:
 
 spring:
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/petlife?connectionTimeZone=%2B08:00&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8}
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:}
+    url: jdbc:mysql://127.0.0.1:3306/petlife
+    username: root
+    password: yangmoumou1234
   data:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
@@ -23,7 +22,7 @@ mybatis-plus:
 logging:
   level:
     com.petlife: ${PETLIFE_LOG_LEVEL:info}
-    com.petlife.identity.AccountMapper: ${MYBATIS_LOG_LEVEL:debug}
+    com.petlife.mapper: ${MYBATIS_LOG_LEVEL:debug}
 
 petlife:
   # 这些值只用于本地 dev，不可用于生产环境。
@@ -34,8 +33,8 @@ petlife:
   storage-root: ${STORAGE_ROOT:./uploads}
   cors-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   initialize: ${PETLIFE_INITIALIZE:false}
-  demo: ${PETLIFE_DEMO:false}
   owner-username: ${OWNER_USERNAME:owner}
   owner-password: ${OWNER_PASSWORD:}
+  demo: ${PETLIFE_DEMO:false}
   demo-user-password: ${DEMO_USER_PASSWORD:}
   jobs-enabled: ${JOBS_ENABLED:true}

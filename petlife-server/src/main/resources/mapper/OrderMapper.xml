@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.OrderMapper">
+  <select id="findOwnedPet" resultType="java.util.LinkedHashMap">
+    SELECT * FROM pet_profile WHERE id=#{p.id} AND user_id=#{p.u} AND deleted_at IS NULL <if test="p.lock">FOR UPDATE</if>
+  </select>
+
+  <select id="findShop" resultType="java.util.LinkedHashMap">
+    SELECT * FROM shop WHERE id=1 <if test="p.lock">FOR UPDATE</if>
+  </select>
+
+  <select id="findServiceWithCategory" resultType="java.util.LinkedHashMap">
+    SELECT s.*,c.name AS category_name FROM service_item s JOIN service_category c ON c.id=s.category_id AND c.enabled=1 AND c.deleted_at IS NULL WHERE s.id=#{p.id} AND s.shop_id=1 AND s.deleted_at IS NULL <if test="p.lock">FOR UPDATE</if>
+  </select>
+
+  <select id="currentTime" resultType="java.time.LocalDateTime">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+
+  <select id="countOverlappingOrders" resultType="long">
+    SELECT COUNT(*) FROM service_order WHERE pet_id=#{p.pet} AND ((status IN ('PENDING_PAYMENT','PENDING_SERVICE','IN_SERVICE') AND start_at&lt;#{p.end} AND end_at&gt;#{p.start}) OR (status='IN_SERVICE' AND end_at&lt;=#{p.now}))
+  </select>
+
+<select id="currentTime3" resultType="java.time.LocalDateTime">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+
+  <insert id="insertServiceOrder" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO service_order
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('order_no')">order_no,</if>
+      <if test="p.containsKey('user_id')">user_id,</if>
+      <if test="p.containsKey('shop_id')">shop_id,</if>
+      <if test="p.containsKey('pet_id')">pet_id,</if>
+      <if test="p.containsKey('service_id')">service_id,</if>
+      <if test="p.containsKey('status')">status,</if>
+      <if test="p.containsKey('payment_status')">payment_status,</if>
+      <if test="p.containsKey('capacity_state')">capacity_state,</if>
+      <if test="p.containsKey('start_at')">start_at,</if>
+      <if test="p.containsKey('end_at')">end_at,</if>
+      <if test="p.containsKey('payment_deadline')">payment_deadline,</if>
+      <if test="p.containsKey('paid_at')">paid_at,</if>
+      <if test="p.containsKey('checked_in_at')">checked_in_at,</if>
+      <if test="p.containsKey('completed_at')">completed_at,</if>
+      <if test="p.containsKey('cancelled_at')">cancelled_at,</if>
+      <if test="p.containsKey('closed_at')">closed_at,</if>
+      <if test="p.containsKey('no_show_at')">no_show_at,</if>
+      <if test="p.containsKey('cancel_reason')">cancel_reason,</if>
+      <if test="p.containsKey('user_remark')">user_remark,</if>
+      <if test="p.containsKey('verification_hash')">verification_hash,</if>
+      <if test="p.containsKey('verification_ciphertext')">verification_ciphertext,</if>
+      <if test="p.containsKey('shop_name_snapshot')">shop_name_snapshot,</if>
+      <if test="p.containsKey('shop_address_snapshot')">shop_address_snapshot,</if>
+      <if test="p.containsKey('shop_phone_snapshot')">shop_phone_snapshot,</if>
+      <if test="p.containsKey('pet_name_snapshot')">pet_name_snapshot,</if>
+      <if test="p.containsKey('pet_species_snapshot')">pet_species_snapshot,</if>
+      <if test="p.containsKey('pet_breed_snapshot')">pet_breed_snapshot,</if>
+      <if test="p.containsKey('pet_birth_date_snapshot')">pet_birth_date_snapshot,</if>
+      <if test="p.containsKey('pet_weight_snapshot')">pet_weight_snapshot,</if>
+      <if test="p.containsKey('pet_notes_snapshot')">pet_notes_snapshot,</if>
+      <if test="p.containsKey('service_name_snapshot')">service_name_snapshot,</if>
+      <if test="p.containsKey('category_name_snapshot')">category_name_snapshot,</if>
+      <if test="p.containsKey('service_version_snapshot')">service_version_snapshot,</if>
+      <if test="p.containsKey('duration_minutes_snapshot')">duration_minutes_snapshot,</if>
+      <if test="p.containsKey('original_amount')">original_amount,</if>
+      <if test="p.containsKey('discount_amount')">discount_amount,</if>
+      <if test="p.containsKey('payable_amount')">payable_amount,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+      <if test="p.containsKey('user_coupon_id')">user_coupon_id,</if>
+      <if test="p.containsKey('coupon_name_snapshot')">coupon_name_snapshot,</if>
+      <if test="p.containsKey('coupon_threshold_snapshot')">coupon_threshold_snapshot,</if>
+      <if test="p.containsKey('coupon_face_value_snapshot')">coupon_face_value_snapshot,</if>
+      <if test="p.containsKey('coupon_valid_to_snapshot')">coupon_valid_to_snapshot,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('order_no')">#{p.order_no},</if>
+      <if test="p.containsKey('user_id')">#{p.user_id},</if>
+      <if test="p.containsKey('shop_id')">#{p.shop_id},</if>
+      <if test="p.containsKey('pet_id')">#{p.pet_id},</if>
+      <if test="p.containsKey('service_id')">#{p.service_id},</if>
+      <if test="p.containsKey('status')">#{p.status},</if>
+      <if test="p.containsKey('payment_status')">#{p.payment_status},</if>
+      <if test="p.containsKey('capacity_state')">#{p.capacity_state},</if>
+      <if test="p.containsKey('start_at')">#{p.start_at},</if>
+      <if test="p.containsKey('end_at')">#{p.end_at},</if>
+      <if test="p.containsKey('payment_deadline')">#{p.payment_deadline},</if>
+      <if test="p.containsKey('paid_at')">#{p.paid_at},</if>
+      <if test="p.containsKey('checked_in_at')">#{p.checked_in_at},</if>
+      <if test="p.containsKey('completed_at')">#{p.completed_at},</if>
+      <if test="p.containsKey('cancelled_at')">#{p.cancelled_at},</if>
+      <if test="p.containsKey('closed_at')">#{p.closed_at},</if>
+      <if test="p.containsKey('no_show_at')">#{p.no_show_at},</if>
+      <if test="p.containsKey('cancel_reason')">#{p.cancel_reason},</if>
+      <if test="p.containsKey('user_remark')">#{p.user_remark},</if>
+      <if test="p.containsKey('verification_hash')">#{p.verification_hash},</if>
+      <if test="p.containsKey('verification_ciphertext')">#{p.verification_ciphertext},</if>
+      <if test="p.containsKey('shop_name_snapshot')">#{p.shop_name_snapshot},</if>
+      <if test="p.containsKey('shop_address_snapshot')">#{p.shop_address_snapshot},</if>
+      <if test="p.containsKey('shop_phone_snapshot')">#{p.shop_phone_snapshot},</if>
+      <if test="p.containsKey('pet_name_snapshot')">#{p.pet_name_snapshot},</if>
+      <if test="p.containsKey('pet_species_snapshot')">#{p.pet_species_snapshot},</if>
+      <if test="p.containsKey('pet_breed_snapshot')">#{p.pet_breed_snapshot},</if>
+      <if test="p.containsKey('pet_birth_date_snapshot')">#{p.pet_birth_date_snapshot},</if>
+      <if test="p.containsKey('pet_weight_snapshot')">#{p.pet_weight_snapshot},</if>
+      <if test="p.containsKey('pet_notes_snapshot')">#{p.pet_notes_snapshot},</if>
+      <if test="p.containsKey('service_name_snapshot')">#{p.service_name_snapshot},</if>
+      <if test="p.containsKey('category_name_snapshot')">#{p.category_name_snapshot},</if>
+      <if test="p.containsKey('service_version_snapshot')">#{p.service_version_snapshot},</if>
+      <if test="p.containsKey('duration_minutes_snapshot')">#{p.duration_minutes_snapshot},</if>
+      <if test="p.containsKey('original_amount')">#{p.original_amount},</if>
+      <if test="p.containsKey('discount_amount')">#{p.discount_amount},</if>
+      <if test="p.containsKey('payable_amount')">#{p.payable_amount},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+      <if test="p.containsKey('user_coupon_id')">#{p.user_coupon_id},</if>
+      <if test="p.containsKey('coupon_name_snapshot')">#{p.coupon_name_snapshot},</if>
+      <if test="p.containsKey('coupon_threshold_snapshot')">#{p.coupon_threshold_snapshot},</if>
+      <if test="p.containsKey('coupon_face_value_snapshot')">#{p.coupon_face_value_snapshot},</if>
+      <if test="p.containsKey('coupon_valid_to_snapshot')">#{p.coupon_valid_to_snapshot},</if>
+    </trim>
+  </insert>
+
+  <select id="findOwnedOrder" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_order WHERE id=#{p.id} <choose><when test="p.merchant">AND shop_id=1</when><otherwise>AND user_id=#{p.u}</otherwise></choose> <if test="p.lock">FOR UPDATE</if>
+  </select>
+
+<select id="findStatusLog" resultType="java.util.LinkedHashMap">
+    SELECT from_status,to_status,actor_role,reason,created_at FROM order_status_log WHERE order_id=#{p.id} ORDER BY id
+  </select>
+
+  <select id="findPaymentSummary" resultType="java.util.LinkedHashMap">
+    SELECT payment_no,amount,status,paid_at FROM payment_record WHERE order_id=#{p.id}
+  </select>
+
+  <select id="findRefundSummary" resultType="java.util.LinkedHashMap">
+    SELECT refund_no,amount,reason,refunded_at FROM refund_record WHERE order_id=#{p.id}
+  </select>
+
+  <select id="countReviews" resultType="long">
+    SELECT COUNT(*) FROM review WHERE order_id=#{p.id}
+  </select>
+
+  <select id="findOrders" resultType="java.util.LinkedHashMap">
+    SELECT id,order_no,status,payment_status,start_at,end_at,payment_deadline,service_name_snapshot,pet_name_snapshot,pet_species_snapshot,duration_minutes_snapshot,original_amount,discount_amount,payable_amount,cancel_reason,created_at FROM service_order WHERE shop_id=1 <if test="p.u != null">AND user_id=#{p.u}</if><if test="p.status != null"> AND status=#{p.status}</if><if test="p.keyword != null"> AND (order_no LIKE #{p.keyword} OR service_name_snapshot LIKE #{p.keyword} OR pet_name_snapshot LIKE #{p.keyword})</if><if test="p.from != null"> AND start_at&gt;=#{p.from}</if><if test="p.to != null"> AND start_at&lt;#{p.to}</if> ORDER BY start_at ASC,id DESC LIMIT #{p.limit} OFFSET #{p.offset}
+  </select>
+
+  <select id="countOrders" resultType="long">
+    SELECT COUNT(*) FROM service_order WHERE shop_id=1 <if test="p.u != null">AND user_id=#{p.u}</if><if test="p.status != null"> AND status=#{p.status}</if><if test="p.keyword != null"> AND (order_no LIKE #{p.keyword} OR service_name_snapshot LIKE #{p.keyword} OR pet_name_snapshot LIKE #{p.keyword})</if><if test="p.from != null"> AND start_at&gt;=#{p.from}</if><if test="p.to != null"> AND start_at&lt;#{p.to}</if>
+  </select>
+
+  <select id="lockPet" resultType="java.util.LinkedHashMap">
+    SELECT id FROM pet_profile WHERE id=#{p.id} FOR UPDATE
+  </select>
+
+<select id="findPaymentEvent" resultType="java.util.LinkedHashMap">
+    SELECT * FROM payment_event WHERE provider='MOCK' AND provider_event_id=#{p.event}
+  </select>
+
+<select id="currentTime7" resultType="java.time.LocalDateTime">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+
+  <update id="markPaid">
+    UPDATE service_order SET status='PENDING_SERVICE',payment_status='PAID',paid_at=#{p.now},verification_hash=#{p.hash},verification_ciphertext=#{p.cipher} WHERE id=#{p.id} AND status='PENDING_PAYMENT' AND payment_deadline&gt;#{p.now}
+  </update>
+
+  <insert id="insertPaymentRecord" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO payment_record
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('payment_no')">payment_no,</if>
+      <if test="p.containsKey('order_id')">order_id,</if>
+      <if test="p.containsKey('user_id')">user_id,</if>
+      <if test="p.containsKey('channel')">channel,</if>
+      <if test="p.containsKey('amount')">amount,</if>
+      <if test="p.containsKey('status')">status,</if>
+      <if test="p.containsKey('paid_at')">paid_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('payment_no')">#{p.payment_no},</if>
+      <if test="p.containsKey('order_id')">#{p.order_id},</if>
+      <if test="p.containsKey('user_id')">#{p.user_id},</if>
+      <if test="p.containsKey('channel')">#{p.channel},</if>
+      <if test="p.containsKey('amount')">#{p.amount},</if>
+      <if test="p.containsKey('status')">#{p.status},</if>
+      <if test="p.containsKey('paid_at')">#{p.paid_at},</if>
+    </trim>
+  </insert>
+
+  <insert id="insertPaymentEvent" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO payment_event
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('provider')">provider,</if>
+      <if test="p.containsKey('provider_event_id')">provider_event_id,</if>
+      <if test="p.containsKey('payment_id')">payment_id,</if>
+      <if test="p.containsKey('payload_hash')">payload_hash,</if>
+      <if test="p.containsKey('processed_at')">processed_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('provider')">#{p.provider},</if>
+      <if test="p.containsKey('provider_event_id')">#{p.provider_event_id},</if>
+      <if test="p.containsKey('payment_id')">#{p.payment_id},</if>
+      <if test="p.containsKey('payload_hash')">#{p.payload_hash},</if>
+      <if test="p.containsKey('processed_at')">#{p.processed_at},</if>
+    </trim>
+  </insert>
+
+  <select id="countPaymentEvents" resultType="long">
+    SELECT COUNT(*) FROM payment_event WHERE provider='MOCK' AND provider_event_id=#{p.id}
+  </select>
+
+<select id="lockEventPet" resultType="java.util.LinkedHashMap">
+    SELECT id FROM pet_profile WHERE id=#{p.id} FOR UPDATE
+  </select>
+
+<select id="currentTime10" resultType="java.time.LocalDateTime">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+
+  <select id="findPaymentResult" resultType="java.util.LinkedHashMap">
+    SELECT payment_no,amount,paid_at,status FROM payment_record WHERE order_id=#{p.id}
+  </select>
+
+  <select id="findPayment" resultType="java.util.LinkedHashMap">
+    SELECT * FROM payment_record WHERE order_id=#{p.id}
+  </select>
+
+  <insert id="insertRefundRecord" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO refund_record
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('refund_no')">refund_no,</if>
+      <if test="p.containsKey('order_id')">order_id,</if>
+      <if test="p.containsKey('payment_id')">payment_id,</if>
+      <if test="p.containsKey('amount')">amount,</if>
+      <if test="p.containsKey('reason')">reason,</if>
+      <if test="p.containsKey('actor_id')">actor_id,</if>
+      <if test="p.containsKey('refunded_at')">refunded_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('refund_no')">#{p.refund_no},</if>
+      <if test="p.containsKey('order_id')">#{p.order_id},</if>
+      <if test="p.containsKey('payment_id')">#{p.payment_id},</if>
+      <if test="p.containsKey('amount')">#{p.amount},</if>
+      <if test="p.containsKey('reason')">#{p.reason},</if>
+      <if test="p.containsKey('actor_id')">#{p.actor_id},</if>
+      <if test="p.containsKey('refunded_at')">#{p.refunded_at},</if>
+    </trim>
+  </insert>
+
+  <update id="markPaymentRefunded">
+    UPDATE payment_record SET status='REFUNDED' WHERE id=#{p.id} AND status='SUCCESS'
+  </update>
+
+  <update id="markCheckedIn">
+    UPDATE service_order SET status='IN_SERVICE',checked_in_at=#{p.now} WHERE id=#{p.id} AND shop_id=1 AND status='PENDING_SERVICE' AND start_at-INTERVAL 30 MINUTE&lt;=#{p.now} AND start_at+INTERVAL 15 MINUTE&gt;=#{p.now}
+  </update>
+
+  <update id="markCompleted">
+    UPDATE service_order SET status='COMPLETED',completed_at=#{p.now} WHERE id=#{p.id} AND shop_id=1 AND status='IN_SERVICE' AND checked_in_at&lt;=#{p.now}
+  </update>
+
+  <update id="markTerminal">
+    UPDATE service_order SET status=#{p.status},payment_status=#{p.payment},capacity_state='RELEASED',<choose><when test="p.timeColumn == 'cancelled_at'">cancelled_at</when><when test="p.timeColumn == 'closed_at'">closed_at</when><when test="p.timeColumn == 'no_show_at'">no_show_at</when></choose>=#{p.now},cancel_reason=#{p.reason} WHERE id=#{p.id} AND status=#{p.before} AND capacity_state='HELD'
+  </update>
+
+  <select id="lockOrderForSettlement" resultType="java.util.LinkedHashMap">
+    SELECT * FROM service_order WHERE id=#{p.id} FOR UPDATE
+  </select>
+
+  <select id="lockSettlementPet" resultType="java.util.LinkedHashMap">
+    SELECT id FROM pet_profile WHERE id=#{p.id} FOR UPDATE
+  </select>
+
+<insert id="insertOrderStatusLog" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO order_status_log
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('order_id')">order_id,</if>
+      <if test="p.containsKey('from_status')">from_status,</if>
+      <if test="p.containsKey('to_status')">to_status,</if>
+      <if test="p.containsKey('actor_id')">actor_id,</if>
+      <if test="p.containsKey('actor_role')">actor_role,</if>
+      <if test="p.containsKey('reason')">reason,</if>
+      <if test="p.containsKey('trace_id')">trace_id,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('order_id')">#{p.order_id},</if>
+      <if test="p.containsKey('from_status')">#{p.from_status},</if>
+      <if test="p.containsKey('to_status')">#{p.to_status},</if>
+      <if test="p.containsKey('actor_id')">#{p.actor_id},</if>
+      <if test="p.containsKey('actor_role')">#{p.actor_role},</if>
+      <if test="p.containsKey('reason')">#{p.reason},</if>
+      <if test="p.containsKey('trace_id')">#{p.trace_id},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+    </trim>
+  </insert>
+</mapper>

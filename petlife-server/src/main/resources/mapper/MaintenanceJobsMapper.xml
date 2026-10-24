@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.MaintenanceJobsMapper">
+  <select id="findExpiredOrders" resultType="java.util.LinkedHashMap">
+    SELECT id FROM service_order WHERE (status='PENDING_PAYMENT' AND payment_deadline&lt;=CURRENT_TIMESTAMP(3)) OR (status='PENDING_SERVICE' AND start_at&lt;CURRENT_TIMESTAMP(3)-INTERVAL 15 MINUTE) ORDER BY id LIMIT 100
+  </select>
+
+  <select id="countCapacityMismatches" resultType="long">
+    SELECT COUNT(*) FROM booking_slot s WHERE s.reserved_count&lt;&gt;(SELECT COUNT(*) FROM order_slot os JOIN service_order o ON o.id=os.order_id WHERE os.slot_id=s.id AND o.capacity_state='HELD')
+  </select>
+
+  <select id="countPaymentMismatches" resultType="long">
+    SELECT COUNT(*) FROM service_order o LEFT JOIN payment_record p ON p.order_id=o.id LEFT JOIN refund_record r ON r.order_id=o.id WHERE (o.payment_status='PAID' AND (p.id IS NULL OR p.status&lt;&gt;'SUCCESS')) OR (o.payment_status='REFUNDED' AND (p.status&lt;&gt;'REFUNDED' OR r.id IS NULL)) OR (o.payment_status='UNPAID' AND p.id IS NOT NULL)
+  </select>
+
+  <select id="countCouponMismatches" resultType="long">
+    SELECT COUNT(*) FROM user_coupon u LEFT JOIN service_order o ON o.id=u.locked_order_id WHERE (u.status='LOCKED' AND (o.id IS NULL OR o.status&lt;&gt;'PENDING_PAYMENT' OR o.user_coupon_id&lt;&gt;u.id)) OR (u.status='USED' AND (o.id IS NULL OR o.payment_status&lt;&gt;'PAID' OR o.user_coupon_id&lt;&gt;u.id))
+  </select>
+</mapper>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.PetMapper">
+  <select id="findByUser" resultType="com.petlife.entity.PetProfile">
+    SELECT * FROM pet_profile WHERE user_id=#{userId} AND deleted_at IS NULL ORDER BY id
+  </select>
+  <select id="findOwned" resultType="com.petlife.entity.PetProfile">
+    SELECT * FROM pet_profile WHERE id=#{id} AND user_id=#{userId} AND deleted_at IS NULL
+    <if test="lock">FOR UPDATE</if>
+  </select>
+  <insert id="insertPet" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO pet_profile(user_id,nickname,species,breed,birth_date,sex,weight_kg,notes,avatar_asset_id)
+    VALUES(#{userId},#{nickname},#{species},#{breed},#{birthDate},#{sex},#{weightKg},#{notes},#{avatarAssetId})
+  </insert>
+  <update id="updatePet">
+    UPDATE pet_profile SET nickname=#{nickname},species=#{species},breed=#{breed},birth_date=#{birthDate},sex=#{sex},weight_kg=#{weightKg},notes=#{notes},avatar_asset_id=#{avatarAssetId}
+    WHERE id=#{id} AND user_id=#{userId} AND deleted_at IS NULL
+  </update>
+  <select id="countActiveOrders" resultType="long">
+    SELECT COUNT(*) FROM service_order WHERE pet_id=#{petId} AND status IN ('PENDING_PAYMENT','PENDING_SERVICE','IN_SERVICE')
+  </select>
+  <update id="softDelete">
+    UPDATE pet_profile SET deleted_at=CURRENT_TIMESTAMP(3) WHERE id=#{id} AND user_id=#{userId} AND deleted_at IS NULL
+  </update>
+</mapper>

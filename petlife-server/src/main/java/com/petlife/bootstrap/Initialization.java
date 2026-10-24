@@ -1,12 +1,14 @@
 package com.petlife.bootstrap;
 
-import static com.petlife.infrastructure.Database.*;
-
-import com.petlife.identity.IdentityService;
+import static com.petlife.infrastructure.RowValues.*;
 import com.petlife.infrastructure.*;
+import com.petlife.infrastructure.MapperResults;
+import com.petlife.infrastructure.RowValues;
+import com.petlife.mapper.InitializationMapper;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.*;
 import org.springframework.core.env.*;
@@ -15,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class Initialization implements ApplicationRunner {
-  private final Database db;
+  private final InitializationMapper mapper;
   private final Transactions tx;
   private final PasswordEncoder encoder;
   private final Environment env;
@@ -35,8 +37,8 @@ public class Initialization implements ApplicationRunner {
   @Value("${petlife.demo-user-password}")
   String userPassword;
 
-  public Initialization(Database db, Transactions tx, PasswordEncoder encoder, Environment env) {
-    this.db = db;
+  public Initialization(InitializationMapper mapper, Transactions tx, PasswordEncoder encoder, Environment env) {
+    this.mapper = mapper;
     this.tx = tx;
     this.encoder = encoder;
     this.env = env;
@@ -46,14 +48,12 @@ public class Initialization implements ApplicationRunner {
     if (initialize)
       tx.run(
           () -> {
-            if (db.count("SELECT COUNT(*) FROM shop WHERE id=1", Map.of()) == 0) {
-              IdentityService.validPassword(ownerPassword);
+            if (mapper.countShop(Map.of()) == 0) {
+              com.petlife.identity.PasswordPolicy.validate(ownerPassword);
               if (!username.matches("[a-z0-9_]{4,32}"))
                 throw new IllegalStateException("OWNER_USERNAME invalid");
               long owner =
-                  db.insert(
-                      "account",
-                      args(
+                  MapperResults.insert(args(
                           "username",
                           username,
                           "password_hash",
@@ -61,19 +61,13 @@ public class Initialization implements ApplicationRunner {
                           "nickname",
                           "店主",
                           "role",
-                          "MERCHANT"));
-              db.update(
-                  "INSERT INTO shop(id,owner_account_id,name,address,contact_phone,description)"
-                      + " VALUES(1,:owner,'宠友生活','请填写门店地址','请填写电话','欢迎来到宠友生活')",
-                  Map.of("owner", owner));
+                          "MERCHANT"), mapper::insertAccount);
+              mapper.insertInitialShop(Map.of("owner", owner));
             }
             return null;
           });
     var shop =
-        db.one(
-            "SELECT s.*,a.role,a.enabled FROM shop s JOIN account a ON a.id=s.owner_account_id"
-                + " WHERE s.id=1",
-            Map.of());
+        Optional.ofNullable(mapper.findShopOwner(Map.of())).orElseThrow(() -> new IllegalStateException("门店尚未初始化：首次运行请设置 petlife.initialize=true 和 petlife.owner-password，成功后关闭初始化开关"));
     if (!"MERCHANT".equals(str(shop, "role")) || !bool(shop, "enabled"))
       throw new IllegalStateException("Single-shop owner is missing or disabled");
     if (demo) {
@@ -84,18 +78,16 @@ public class Initialization implements ApplicationRunner {
   }
 
   private void seedDemo() {
-    IdentityService.validPassword(userPassword);
+    com.petlife.identity.PasswordPolicy.validate(userPassword);
     tx.run(
         () -> {
           for (String name : List.of("user_a", "user_b")) {
             var old =
-                db.optional("SELECT id FROM account WHERE username=:name", Map.of("name", name));
+                Optional.ofNullable(mapper.findDemoAccount(Map.of("name", name)));
             long user =
                 old.isPresent()
                     ? id(old.get(), "id")
-                    : db.insert(
-                        "account",
-                        args(
+                    : MapperResults.insert(args(
                             "username",
                             name,
                             "password_hash",
@@ -103,12 +95,10 @@ public class Initialization implements ApplicationRunner {
                             "nickname",
                             name,
                             "role",
-                            "USER"));
-            if (db.count("SELECT COUNT(*) FROM pet_profile WHERE user_id=:u", Map.of("u", user))
+                            "USER"), mapper::insertAccount);
+            if (mapper.countUserPets(Map.of("u", user))
                 == 0) {
-              db.insert(
-                  "pet_profile",
-                  args(
+              MapperResults.insert(args(
                       "user_id",
                       user,
                       "nickname",
@@ -122,10 +112,8 @@ public class Initialization implements ApplicationRunner {
                       "sex",
                       "UNKNOWN",
                       "weight_kg",
-                      new BigDecimal("5.00")));
-              db.insert(
-                  "pet_profile",
-                  args(
+                      new BigDecimal("5.00")), mapper::insertPetProfile);
+              MapperResults.insert(args(
                       "user_id",
                       user,
                       "nickname",
@@ -137,20 +125,18 @@ public class Initialization implements ApplicationRunner {
                       "sex",
                       "UNKNOWN",
                       "weight_kg",
-                      new BigDecimal("4.00")));
+                      new BigDecimal("4.00")), mapper::insertPetProfile);
             }
           }
           long category =
-              db.optional("SELECT id FROM service_category WHERE name='洗护美容'", Map.of())
+              Optional.ofNullable(mapper.findDemoCategory(Map.of()))
                   .map(r -> id(r, "id"))
                   .orElseGet(
-                      () -> db.insert("service_category", args("name", "洗护美容", "enabled", true)));
-          if (db.count("SELECT COUNT(*) FROM service_item", Map.of()) == 0)
+                      () -> MapperResults.insert(args("name", "洗护美容", "enabled", true), mapper::insertServiceCategory));
+          if (mapper.countServices(Map.of()) == 0)
             for (int duration : List.of(30, 60, 90))
               for (String species : List.of("CAT", "DOG"))
-                db.insert(
-                    "service_item",
-                    args(
+                MapperResults.insert(args(
                         "shop_id",
                         1,
                         "category_id",
@@ -170,12 +156,10 @@ public class Initialization implements ApplicationRunner {
                         "max_weight_kg",
                         new BigDecimal("50.00"),
                         "status",
-                        "ON_SALE"));
-          if (db.count("SELECT COUNT(*) FROM shop_business_hour", Map.of()) == 0)
+                        "ON_SALE"), mapper::insertServiceItem);
+          if (mapper.countBusinessHours(Map.of()) == 0)
             for (int day = 1; day <= 7; day++)
-              db.insert(
-                  "shop_business_hour",
-                  args(
+              MapperResults.insert(args(
                       "shop_id",
                       1,
                       "weekday",
@@ -183,21 +167,16 @@ public class Initialization implements ApplicationRunner {
                       "start_time",
                       LocalTime.of(8, 0),
                       "end_time",
-                      LocalTime.of(22, 0)));
-          var today = db.now().toLocalDate();
+                      LocalTime.of(22, 0)), mapper::insertShopBusinessHour);
+          var today = mapper.currentTime(RowValues.args()).toLocalDate();
           for (int day = 0; day < 14; day++)
             for (int half = 16; half < 44; half++) {
               var start = today.plusDays(day).atStartOfDay().plusMinutes(half * 30L);
-              db.update(
-                  "INSERT INTO booking_slot(shop_id,start_at,end_at,capacity)"
-                      + " VALUES(1,:start,:end,3) ON DUPLICATE KEY UPDATE id=id",
-                  args("start", start, "end", start.plusMinutes(30)));
+              mapper.insertDemoSlotIfAbsent(args("start", start, "end", start.plusMinutes(30)));
             }
-          if (db.count("SELECT COUNT(*) FROM coupon_template", Map.of()) == 0) {
-            var now = db.now();
-            db.insert(
-                "coupon_template",
-                args(
+          if (mapper.countCouponTemplates(Map.of()) == 0) {
+            var now = mapper.currentTime(RowValues.args());
+            MapperResults.insert(args(
                     "name",
                     "满100减20",
                     "threshold_amount",
@@ -215,9 +194,9 @@ public class Initialization implements ApplicationRunner {
                     "valid_to",
                     now.plusDays(31),
                     "status",
-                    "PUBLISHED"));
+                    "PUBLISHED"), mapper::insertCouponTemplate);
           }
-          db.update("UPDATE shop SET operation_status='OPEN' WHERE id=1", Map.of());
+          mapper.openShop(Map.of());
           return null;
         });
   }

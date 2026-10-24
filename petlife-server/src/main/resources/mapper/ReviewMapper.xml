@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.ReviewMapper">
+  <select id="lockOwnedOrder" resultType="java.util.LinkedHashMap">
+    SELECT status FROM service_order WHERE id=#{p.id} AND user_id=#{p.user} FOR UPDATE
+  </select>
+
+  <select id="countOrderReviews" resultType="long">
+    SELECT COUNT(*) FROM review WHERE order_id=#{p.id}
+  </select>
+
+  <insert id="insertReview" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO review
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('order_id')">order_id,</if>
+      <if test="p.containsKey('user_id')">user_id,</if>
+      <if test="p.containsKey('shop_id')">shop_id,</if>
+      <if test="p.containsKey('rating')">rating,</if>
+      <if test="p.containsKey('content')">content,</if>
+      <if test="p.containsKey('visibility')">visibility,</if>
+      <if test="p.containsKey('moderation_reason')">moderation_reason,</if>
+      <if test="p.containsKey('moderated_by')">moderated_by,</if>
+      <if test="p.containsKey('moderated_at')">moderated_at,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('order_id')">#{p.order_id},</if>
+      <if test="p.containsKey('user_id')">#{p.user_id},</if>
+      <if test="p.containsKey('shop_id')">#{p.shop_id},</if>
+      <if test="p.containsKey('rating')">#{p.rating},</if>
+      <if test="p.containsKey('content')">#{p.content},</if>
+      <if test="p.containsKey('visibility')">#{p.visibility},</if>
+      <if test="p.containsKey('moderation_reason')">#{p.moderation_reason},</if>
+      <if test="p.containsKey('moderated_by')">#{p.moderated_by},</if>
+      <if test="p.containsKey('moderated_at')">#{p.moderated_at},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <select id="findPublicReviews" resultType="java.util.LinkedHashMap">
+    SELECT r.id,r.rating,r.content,r.created_at,CONCAT(LEFT(a.nickname,1),'***') AS author FROM review r JOIN account a ON a.id=r.user_id WHERE r.shop_id=1 AND r.visibility='VISIBLE' ORDER BY r.created_at DESC,r.id DESC LIMIT #{p.limit} OFFSET #{p.offset}
+  </select>
+
+  <select id="countPublicReviews" resultType="long">
+    SELECT COUNT(*) FROM review WHERE shop_id=1 AND visibility='VISIBLE'
+  </select>
+
+  <select id="findUserReviews" resultType="java.util.LinkedHashMap">
+    SELECT * FROM review WHERE user_id=#{p.u} ORDER BY id DESC LIMIT #{p.limit} OFFSET #{p.offset}
+  </select>
+
+  <select id="countUserReviews" resultType="long">
+    SELECT COUNT(*) FROM review WHERE user_id=#{p.u}
+  </select>
+
+  <select id="findReviews" resultType="java.util.LinkedHashMap">
+    SELECT * FROM review WHERE shop_id=1 <if test="p.visibility != null">AND visibility=#{p.visibility}</if> ORDER BY id DESC LIMIT #{p.limit} OFFSET #{p.offset}
+  </select>
+
+  <select id="countReviews" resultType="long">
+    SELECT COUNT(*) FROM review WHERE shop_id=1 <if test="p.visibility != null">AND visibility=#{p.visibility}</if>
+  </select>
+
+  <select id="lockReview" resultType="java.util.LinkedHashMap">
+    SELECT id FROM review WHERE id=#{p.id} AND shop_id=1 FOR UPDATE
+  </select>
+
+  <update id="updateVisibility">
+    UPDATE review SET visibility=#{p.visibility},moderation_reason=#{p.reason},moderated_by=#{p.actor},moderated_at=CURRENT_TIMESTAMP(3) WHERE id=#{p.id} AND shop_id=1
+  </update>
+</mapper>

@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.InitializationMapper">
+  <select id="countShop" resultType="long">
+    SELECT COUNT(*) FROM shop WHERE id=1
+  </select>
+
+  <insert id="insertAccount" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO account
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('username')">username,</if>
+      <if test="p.containsKey('password_hash')">password_hash,</if>
+      <if test="p.containsKey('nickname')">nickname,</if>
+      <if test="p.containsKey('phone')">phone,</if>
+      <if test="p.containsKey('avatar_asset_id')">avatar_asset_id,</if>
+      <if test="p.containsKey('role')">role,</if>
+      <if test="p.containsKey('enabled')">enabled,</if>
+      <if test="p.containsKey('token_version')">token_version,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('username')">#{p.username},</if>
+      <if test="p.containsKey('password_hash')">#{p.password_hash},</if>
+      <if test="p.containsKey('nickname')">#{p.nickname},</if>
+      <if test="p.containsKey('phone')">#{p.phone},</if>
+      <if test="p.containsKey('avatar_asset_id')">#{p.avatar_asset_id},</if>
+      <if test="p.containsKey('role')">#{p.role},</if>
+      <if test="p.containsKey('enabled')">#{p.enabled},</if>
+      <if test="p.containsKey('token_version')">#{p.token_version},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <insert id="insertInitialShop">
+    INSERT INTO shop(id,owner_account_id,name,address,contact_phone,description) VALUES(1,#{p.owner},'宠友生活','请填写门店地址','请填写电话','欢迎来到宠友生活')
+  </insert>
+
+  <select id="findShopOwner" resultType="java.util.LinkedHashMap">
+    SELECT s.*,a.role,a.enabled FROM shop s JOIN account a ON a.id=s.owner_account_id WHERE s.id=1
+  </select>
+
+  <select id="findDemoAccount" resultType="java.util.LinkedHashMap">
+    SELECT id FROM account WHERE username=#{p.name}
+  </select>
+
+  <select id="countUserPets" resultType="long">
+    SELECT COUNT(*) FROM pet_profile WHERE user_id=#{p.u}
+  </select>
+
+  <insert id="insertPetProfile" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO pet_profile
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('user_id')">user_id,</if>
+      <if test="p.containsKey('nickname')">nickname,</if>
+      <if test="p.containsKey('species')">species,</if>
+      <if test="p.containsKey('breed')">breed,</if>
+      <if test="p.containsKey('birth_date')">birth_date,</if>
+      <if test="p.containsKey('sex')">sex,</if>
+      <if test="p.containsKey('weight_kg')">weight_kg,</if>
+      <if test="p.containsKey('notes')">notes,</if>
+      <if test="p.containsKey('avatar_asset_id')">avatar_asset_id,</if>
+      <if test="p.containsKey('deleted_at')">deleted_at,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('user_id')">#{p.user_id},</if>
+      <if test="p.containsKey('nickname')">#{p.nickname},</if>
+      <if test="p.containsKey('species')">#{p.species},</if>
+      <if test="p.containsKey('breed')">#{p.breed},</if>
+      <if test="p.containsKey('birth_date')">#{p.birth_date},</if>
+      <if test="p.containsKey('sex')">#{p.sex},</if>
+      <if test="p.containsKey('weight_kg')">#{p.weight_kg},</if>
+      <if test="p.containsKey('notes')">#{p.notes},</if>
+      <if test="p.containsKey('avatar_asset_id')">#{p.avatar_asset_id},</if>
+      <if test="p.containsKey('deleted_at')">#{p.deleted_at},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <select id="findDemoCategory" resultType="java.util.LinkedHashMap">
+    SELECT id FROM service_category WHERE name='洗护美容'
+  </select>
+
+  <insert id="insertServiceCategory" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO service_category
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('name')">name,</if>
+      <if test="p.containsKey('sort_order')">sort_order,</if>
+      <if test="p.containsKey('enabled')">enabled,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('name')">#{p.name},</if>
+      <if test="p.containsKey('sort_order')">#{p.sort_order},</if>
+      <if test="p.containsKey('enabled')">#{p.enabled},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <select id="countServices" resultType="long">
+    SELECT COUNT(*) FROM service_item
+  </select>
+
+  <insert id="insertServiceItem" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO service_item
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">shop_id,</if>
+      <if test="p.containsKey('category_id')">category_id,</if>
+      <if test="p.containsKey('name')">name,</if>
+      <if test="p.containsKey('description')">description,</if>
+      <if test="p.containsKey('price')">price,</if>
+      <if test="p.containsKey('duration_minutes')">duration_minutes,</if>
+      <if test="p.containsKey('pet_species')">pet_species,</if>
+      <if test="p.containsKey('min_weight_kg')">min_weight_kg,</if>
+      <if test="p.containsKey('max_weight_kg')">max_weight_kg,</if>
+      <if test="p.containsKey('status')">status,</if>
+      <if test="p.containsKey('version')">version,</if>
+      <if test="p.containsKey('cover_asset_id')">cover_asset_id,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">#{p.shop_id},</if>
+      <if test="p.containsKey('category_id')">#{p.category_id},</if>
+      <if test="p.containsKey('name')">#{p.name},</if>
+      <if test="p.containsKey('description')">#{p.description},</if>
+      <if test="p.containsKey('price')">#{p.price},</if>
+      <if test="p.containsKey('duration_minutes')">#{p.duration_minutes},</if>
+      <if test="p.containsKey('pet_species')">#{p.pet_species},</if>
+      <if test="p.containsKey('min_weight_kg')">#{p.min_weight_kg},</if>
+      <if test="p.containsKey('max_weight_kg')">#{p.max_weight_kg},</if>
+      <if test="p.containsKey('status')">#{p.status},</if>
+      <if test="p.containsKey('version')">#{p.version},</if>
+      <if test="p.containsKey('cover_asset_id')">#{p.cover_asset_id},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <select id="countBusinessHours" resultType="long">
+    SELECT COUNT(*) FROM shop_business_hour
+  </select>
+
+  <insert id="insertShopBusinessHour" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO shop_business_hour
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">shop_id,</if>
+      <if test="p.containsKey('weekday')">weekday,</if>
+      <if test="p.containsKey('start_time')">start_time,</if>
+      <if test="p.containsKey('end_time')">end_time,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('shop_id')">#{p.shop_id},</if>
+      <if test="p.containsKey('weekday')">#{p.weekday},</if>
+      <if test="p.containsKey('start_time')">#{p.start_time},</if>
+      <if test="p.containsKey('end_time')">#{p.end_time},</if>
+    </trim>
+  </insert>
+
+  <select id="currentTime" resultType="java.time.LocalDateTime">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+
+  <insert id="insertDemoSlotIfAbsent">
+    INSERT INTO booking_slot(shop_id,start_at,end_at,capacity) VALUES(1,#{p.start},#{p.end},3) ON DUPLICATE KEY UPDATE id=id
+  </insert>
+
+  <select id="countCouponTemplates" resultType="long">
+    SELECT COUNT(*) FROM coupon_template
+  </select>
+
+<insert id="insertCouponTemplate" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO coupon_template
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('name')">name,</if>
+      <if test="p.containsKey('threshold_amount')">threshold_amount,</if>
+      <if test="p.containsKey('face_value')">face_value,</if>
+      <if test="p.containsKey('total_stock')">total_stock,</if>
+      <if test="p.containsKey('issued_count')">issued_count,</if>
+      <if test="p.containsKey('claim_from')">claim_from,</if>
+      <if test="p.containsKey('claim_to')">claim_to,</if>
+      <if test="p.containsKey('valid_from')">valid_from,</if>
+      <if test="p.containsKey('valid_to')">valid_to,</if>
+      <if test="p.containsKey('status')">status,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+      <if test="p.containsKey('updated_at')">updated_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('name')">#{p.name},</if>
+      <if test="p.containsKey('threshold_amount')">#{p.threshold_amount},</if>
+      <if test="p.containsKey('face_value')">#{p.face_value},</if>
+      <if test="p.containsKey('total_stock')">#{p.total_stock},</if>
+      <if test="p.containsKey('issued_count')">#{p.issued_count},</if>
+      <if test="p.containsKey('claim_from')">#{p.claim_from},</if>
+      <if test="p.containsKey('claim_to')">#{p.claim_to},</if>
+      <if test="p.containsKey('valid_from')">#{p.valid_from},</if>
+      <if test="p.containsKey('valid_to')">#{p.valid_to},</if>
+      <if test="p.containsKey('status')">#{p.status},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+      <if test="p.containsKey('updated_at')">#{p.updated_at},</if>
+    </trim>
+  </insert>
+
+  <update id="openShop">
+    UPDATE shop SET operation_status='OPEN' WHERE id=1
+  </update>
+</mapper>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.AssetMapper">
+  <insert id="insertFileAsset" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
+    INSERT INTO file_asset
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('owner_id')">owner_id,</if>
+      <if test="p.containsKey('storage_provider')">storage_provider,</if>
+      <if test="p.containsKey('storage_key')">storage_key,</if>
+      <if test="p.containsKey('content_type')">content_type,</if>
+      <if test="p.containsKey('byte_size')">byte_size,</if>
+      <if test="p.containsKey('width')">width,</if>
+      <if test="p.containsKey('height')">height,</if>
+      <if test="p.containsKey('purpose')">purpose,</if>
+      <if test="p.containsKey('visibility')">visibility,</if>
+      <if test="p.containsKey('bound_at')">bound_at,</if>
+      <if test="p.containsKey('created_at')">created_at,</if>
+    </trim>
+    <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+      <if test="p.containsKey('owner_id')">#{p.owner_id},</if>
+      <if test="p.containsKey('storage_provider')">#{p.storage_provider},</if>
+      <if test="p.containsKey('storage_key')">#{p.storage_key},</if>
+      <if test="p.containsKey('content_type')">#{p.content_type},</if>
+      <if test="p.containsKey('byte_size')">#{p.byte_size},</if>
+      <if test="p.containsKey('width')">#{p.width},</if>
+      <if test="p.containsKey('height')">#{p.height},</if>
+      <if test="p.containsKey('purpose')">#{p.purpose},</if>
+      <if test="p.containsKey('visibility')">#{p.visibility},</if>
+      <if test="p.containsKey('bound_at')">#{p.bound_at},</if>
+      <if test="p.containsKey('created_at')">#{p.created_at},</if>
+    </trim>
+  </insert>
+
+  <select id="lockOwnedAsset" resultType="java.util.LinkedHashMap">
+    SELECT * FROM file_asset WHERE id=#{p.id} AND owner_id=#{p.owner} AND purpose=#{p.purpose} FOR UPDATE
+  </select>
+
+  <update id="bindAsset">
+    UPDATE file_asset SET visibility=#{p.visibility},bound_at=CURRENT_TIMESTAMP(3) WHERE id=#{p.id}
+  </update>
+
+  <select id="findAccessibleAsset" resultType="java.util.LinkedHashMap">
+    SELECT * FROM file_asset WHERE id=#{p.id} <choose><when test="p.owner != null">AND owner_id=#{p.owner}</when><otherwise>AND visibility='PUBLIC' AND bound_at IS NOT NULL</otherwise></choose>
+  </select>
+
+  <select id="findUnboundAssets" resultType="java.util.LinkedHashMap">
+    SELECT id,storage_key FROM file_asset WHERE bound_at IS NULL AND created_at&lt;CURRENT_TIMESTAMP(3)-INTERVAL 1 DAY LIMIT 100
+  </select>
+
+  <select id="lockUnboundAsset" resultType="java.util.LinkedHashMap">
+    SELECT * FROM file_asset WHERE id=#{p.id} AND bound_at IS NULL FOR UPDATE
+  </select>
+
+  <delete id="deleteAsset">
+    DELETE FROM file_asset WHERE id=#{p.id}
+  </delete>
+</mapper>

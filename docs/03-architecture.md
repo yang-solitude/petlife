@@ -30,7 +30,7 @@ animals/
   deploy/                   后续 Docker Compose 与配置模板
 ```
 
-当前业务包采用 Controller / Service / 策略类的平铺命名，暂不为较小模块再创建多层空目录。Controller 负责校验、身份读取与响应；Service 负责编排/授权；OrderPolicy 负责时间与状态规则。账号持久化采用 MyBatis-Plus，预约/订单等显式锁 SQL 使用同一数据源的 NamedParameterJdbcTemplate；没有机械生成每表 Mapper/XML。订单编排调用 BookingService、CouponService 和 PaymentGateway，共用数据库事务。
+当前业务模块采用 Controller / Service 接口 / ServiceImpl / Mapper / XML 分层。Controller 负责请求校验、读取当前身份和封装响应；Service 接口定义业务能力；ServiceImpl 负责业务编排、授权、事务和幂等；Mapper 与 XML 负责绑定参数的查询、锁和增删改。账号使用 MyBatis-Plus 的 AccountMapper，其他业务查询使用 MyBatis Mapper/XML。订单编排调用 BookingService、CouponService 和 PaymentGateway，共用数据库事务。
 
 | 模块 | 主要输入/输出与边界 |
 | --- | --- |
