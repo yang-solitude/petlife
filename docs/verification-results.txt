@@ -1,0 +1,17 @@
+Java 17.0.16+8 / Maven Wrapper 3.9.14 / MySQL 8.0.44
+Command: mvnw.cmd -q clean verify (PETLIFE_INTEGRATION=true, isolated petlife_test)
+
+-------------------------------------------------------------------------------
+Test set: com.petlife.BackendIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.36 s -- in com.petlife.BackendIntegrationTest
+
+-------------------------------------------------------------------------------
+Test set: com.petlife.CacheIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.657 s -- in com.petlife.CacheIntegrationTest
+
+-------------------------------------------------------------------------------
+Test set: com.petlife.OrderPolicyTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.petlife.OrderPolicyTest

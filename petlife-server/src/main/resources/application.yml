@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: petlife
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/petlife?connectionTimeZone=%2B08:00&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:petlife}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 24
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+      connection-init-sql: SET time_zone = '+08:00'
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 300ms
+      connect-timeout: 300ms
+      repositories:
+        enabled: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+    time-zone: Asia/Shanghai
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+petlife:
+  jwt-secret: ${JWT_SECRET}
+  verification-key: ${VERIFICATION_ENCRYPTION_KEY}
+  payment-mode: ${PAYMENT_MODE:mock}
+  cache-enabled: ${CACHE_ENABLED:false}
+  storage-root: ${STORAGE_ROOT:./uploads}
+  cors-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  initialize: ${PETLIFE_INITIALIZE:false}
+  demo: ${PETLIFE_DEMO:false}
+  owner-username: ${OWNER_USERNAME:owner}
+  owner-password: ${OWNER_PASSWORD:}
+  demo-user-password: ${DEMO_USER_PASSWORD:}
+  jobs-enabled: ${JOBS_ENABLED:true}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    redis:
+      enabled: false
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

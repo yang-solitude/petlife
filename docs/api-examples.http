@@ -1,0 +1,81 @@
+@base = http://localhost:8080/api/v1
+@userPassword = set-your-DEMO_USER_PASSWORD
+@ownerPassword = set-your-OWNER_PASSWORD
+@userToken = paste-user-token
+@ownerToken = paste-owner-token
+@petId = 1
+@serviceId = 3
+@orderId = 1
+@date = replace-with-available-date
+@startAt = replace-with-available-start-plus08
+@createKey = replace-with-uuid
+@paymentKey = replace-with-another-uuid
+@verificationCode = paste-code-from-user-order-detail
+
+### 顾客登录
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"username":"user_a","password":"{{userPassword}}"}
+
+### 经营者登录
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"username":"owner","password":"{{ownerPassword}}"}
+
+### 本人宠物
+GET {{base}}/me/pets
+Authorization: Bearer {{userToken}}
+
+### 本店服务（选匹配宠物的服务）
+GET {{base}}/public/services?species=DOG
+
+### 可预约开始时间
+GET {{base}}/me/booking/availability?serviceId={{serviceId}}&petId={{petId}}&date={{date}}
+Authorization: Bearer {{userToken}}
+
+### 报价，复制返回的版本/金额到创建订单
+POST {{base}}/me/order-quotes
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"petId":"{{petId}}","serviceId":"{{serviceId}}","startAt":"{{startAt}}"}
+
+### 创建60分钟120元服务订单；按真实报价调整金额和版本
+POST {{base}}/me/orders
+Authorization: Bearer {{userToken}}
+Idempotency-Key: {{createKey}}
+Content-Type: application/json
+
+{"petId":"{{petId}}","serviceId":"{{serviceId}}","startAt":"{{startAt}}","expectedServiceVersion":0,"expectedOriginalAmount":"120.00","expectedDiscountAmount":"0.00","expectedPayableAmount":"120.00"}
+
+### 模拟支付，返回本人核销码
+POST {{base}}/me/orders/{{orderId}}/mock-payment
+Authorization: Bearer {{userToken}}
+Idempotency-Key: {{paymentKey}}
+
+### 经营者核销：仅到店窗口内，替换UUID
+POST {{base}}/merchant/orders/{{orderId}}/check-in
+Authorization: Bearer {{ownerToken}}
+Idempotency-Key: replace-with-uuid
+Content-Type: application/json
+
+{"verificationCode":"{{verificationCode}}"}
+
+### 完成服务
+POST {{base}}/merchant/orders/{{orderId}}/complete
+Authorization: Bearer {{ownerToken}}
+Idempotency-Key: replace-with-uuid
+
+### 本人评价
+POST {{base}}/me/orders/{{orderId}}/review
+Authorization: Bearer {{userToken}}
+Idempotency-Key: replace-with-uuid
+Content-Type: application/json
+
+{"rating":5,"content":"服务认真，宠物状态很好"}
+
+### 今日经营统计
+GET {{base}}/merchant/statistics/overview
+Authorization: Bearer {{ownerToken}}
