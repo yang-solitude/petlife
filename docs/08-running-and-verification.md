@@ -4,7 +4,7 @@
 
 ## 环境与配置
 
-需要 JDK 17、MySQL 8.0.16+（建议 8.0 最新修订版）、可选 Redis 7。仓库使用 Maven Wrapper 3.9.14。API 默认 8080，时区 Asia/Shanghai，数据库会话固定 +08:00。
+需要 JDK 17、MySQL 8.0.16+（建议 8.0 最新修订版）、可选 Redis 7。仓库使用 Maven Wrapper 3.9.14。API 默认 8080，时区 Asia/Shanghai，数据库会话固定 +08:00。开发环境配置集中在 `petlife-server/src/main/resources/application-dev.yml`，写法类似参考项目的 `application-dev.yml`；`.env` 中的同名变量可以覆盖配置文件值。
 
 ```powershell
 Copy-Item .env.example .env
@@ -33,7 +33,7 @@ Compose 默认开放 3306/6379，已有服务占用时先调整映射与 DB_URL/
 ./scripts/run.ps1 -Initialize -Demo
 ```
 
-经营者用户名默认 owner，密码来自 OWNER_PASSWORD；演示顾客 user_a、user_b 密码来自 DEMO_USER_PASSWORD。初始化不覆盖已有账号密码或店主；正常运行不带初始化开关：
+经营者用户名默认 owner，密码来自 OWNER_PASSWORD；演示顾客 user_a、user_b 密码来自 DEMO_USER_PASSWORD。也可以直接在 `application-dev.yml` 中填写 `owner-password` 和 `demo-user-password`。初始化不覆盖已有账号密码或店主；正常运行不带初始化开关：
 
 ```powershell
 ./scripts/run.ps1

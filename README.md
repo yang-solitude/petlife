@@ -13,9 +13,9 @@
 本地启动（先准备 JDK 17、MySQL 8）：
 
 ```powershell
-Copy-Item .env.example .env
-# 编辑数据库连接、随机密钥、OWNER_PASSWORD 和 DEMO_USER_PASSWORD
-# 创建 petlife 空库；Flyway 会自动建表
+# 默认读取 `petlife-server/src/main/resources/application-dev.yml`。
+# 可以直接修改其中的数据库地址、用户名和密码；也可以用 .env 覆盖。
+# 先创建 petlife 空库；Flyway 会自动建表
 ./scripts/run.ps1 -Initialize -Demo
 ```
 
