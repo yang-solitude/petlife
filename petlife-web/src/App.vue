@@ -28,6 +28,7 @@ const registerMode = ref(false)
 const credentials = ref({ username: '', password: '', nickname: '' })
 const petDraft = ref({ nickname: '', species: 'DOG', breed: '', sex: 'UNKNOWN', weightKg: 5, notes: '' })
 const statusText = ref('正在连接门店…')
+let lastErrorAt = 0
 
 const isMerchant = computed(() => user.value?.role === 'MERCHANT')
 const firstName = computed(() => user.value?.nickname || user.value?.username || '朋友')
@@ -36,7 +37,11 @@ const orderCount = computed(() => orders.value.length)
 function flash(message: string) { ElMessage({ message, type: 'success' }) }
 function fail(err: unknown) {
   error.value = err instanceof ApiError ? err.message : '暂时无法连接服务，请检查后端是否已启动。'
-  ElMessage({ message: error.value, type: 'error' })
+  const now = Date.now()
+  if (now - lastErrorAt > 1600) {
+    ElMessage({ message: error.value, type: 'error' })
+    lastErrorAt = now
+  }
 }
 function money(value: any) { return Number(value || 0).toFixed(2) }
 function dateLabel(value: string) { return new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date(`${value}T12:00:00`)) }
@@ -47,11 +52,17 @@ function scrollServices() { document.getElementById('services')?.scrollIntoView(
 async function loadPublic() {
   busy.value = true
   try {
-    const [shopData, serviceData] = await Promise.all([api.shop(), api.services('?page=1&size=30')])
-    shop.value = shopData
-    services.value = serviceData.items || []
-    statusText.value = shopData.operationStatus === 'PAUSED' ? '今日暂停接单，已预约服务照常进行' : '今日营业，预约时段实时更新'
-  } catch (e) { fail(e) } finally { busy.value = false }
+    const [shopResult, servicesResult] = await Promise.allSettled([api.shop(), api.services('?page=1&size=30')])
+    if (shopResult.status === 'fulfilled') {
+      shop.value = shopResult.value
+      statusText.value = shopResult.value.operationStatus === 'PAUSED' ? '今日暂停接单，已预约服务照常进行' : '今日营业，预约时段实时更新'
+    } else {
+      statusText.value = '后端未启动，当前显示门店界面'
+      fail(shopResult.reason)
+    }
+    if (servicesResult.status === 'fulfilled') services.value = servicesResult.value.items || []
+    else fail(servicesResult.reason)
+  } finally { busy.value = false }
 }
 async function loadPrivate() {
   if (!token.value) return
