@@ -1,6 +1,7 @@
 package com.petlife.catalog.impl;
 
 import static com.petlife.infrastructure.RowValues.*;
+
 import com.petlife.catalog.*;
 import com.petlife.catalog.dto.*;
 import com.petlife.common.BusinessException;
@@ -57,36 +58,53 @@ public class CatalogServiceImpl implements CatalogService {
     return MapperResults.required(mapper.findService(Map.of("id", id)));
   }
 
+  @SuppressWarnings("unchecked")
+  private List<Map<String, Object>> publicCatalog() {
+    return cache.get(PublicCache.SERVICES, List.class, () -> mapper.findPublicServices(Map.of()));
+  }
+
+  public Map<String, Object> publicDetail(long id) {
+    if (id <= 0) throw new BusinessException(400, "VALIDATION_ERROR", "服务编号必须为正整数");
+    // Reuse the catalog key: save/status/category/delete all invalidate this same cache.
+    return publicCatalog().stream()
+        .filter(r -> Objects.toString(r.get("id")).equals(Long.toString(id)))
+        .findFirst()
+        .map(LinkedHashMap::new)
+        .orElseThrow(BusinessException::missing);
+  }
+
   public Map<String, Object> shop(boolean merchant) {
     Map<String, Object> result =
         new LinkedHashMap<>(
             merchant
                 ? MapperResults.required(mapper.findShop(Map.of()))
-                : cache.get(
-                    PublicCache.SHOP,
-                    Map.class,
-                    () ->
-                        MapperResults.required(mapper.findPublicShop(Map.of()))));
+                : cache.get(PublicCache.SHOP, Map.class, () -> publicShopSnapshot()));
     result.put(
         "operation_status",
         MapperResults.required(mapper.findShopOperation(Map.of())).get("operation_status"));
-    result.put(
-        "businessHours",
-        mapper.findBusinessHours(Map.of()));
+    if (merchant) result.put("businessHours", mapper.findBusinessHours(Map.of()));
     result.put(
         "rating",
-        MapperResults.required(mapper.summarizeReviews(Map.of())));
+        merchant
+            ? MapperResults.required(mapper.summarizeReviews(Map.of()))
+            : cache.reviews(
+                "summary",
+                Map.class,
+                () -> MapperResults.required(mapper.summarizeReviews(Map.of()))));
     return result;
+  }
+
+  private Map<String, Object> publicShopSnapshot() {
+    var shop = new LinkedHashMap<>(MapperResults.required(mapper.findPublicShop(Map.of())));
+    shop.put("businessHours", mapper.findBusinessHours(Map.of()));
+    return shop;
   }
 
   public Object categories(boolean merchant) {
     return merchant
         ? mapper.findCategories(Map.of())
         : cache.get(
-            PublicCache.CATEGORIES,
-            List.class,
-            () ->
-                mapper.findPublicCategories(Map.of()));
+            PublicCache.CATEGORIES, List.class, () -> mapper.findPublicCategories(Map.of()));
   }
 
   public Map<String, Object> category(Actor actor, Long id, CatalogCategoryRequest r) {
@@ -144,8 +162,7 @@ public class CatalogServiceImpl implements CatalogService {
           long resource;
           if (id == null) resource = MapperResults.insert(p, mapper::insertServiceItem);
           else {
-            var current =
-                MapperResults.required(mapper.lockService(Map.of("id", id)));
+            var current = MapperResults.required(mapper.lockService(Map.of("id", id)));
             BusinessException.require(
                 r.expectedVersion() != null && id(current, "version") == r.expectedVersion(),
                 "VERSION_CONFLICT",
@@ -166,13 +183,14 @@ public class CatalogServiceImpl implements CatalogService {
         () -> {
           access.merchant(actor);
           MapperResults.required(mapper.lockShopForStatus(Map.of()));
-          var service =
-              MapperResults.required(mapper.lockServiceForStatus(Map.of("id", id)));
+          var service = MapperResults.required(mapper.lockServiceForStatus(Map.of("id", id)));
           BusinessException.require(
               id(service, "version") == r.expectedVersion(), "VERSION_CONFLICT", "服务已被修改");
           if (r.status().equals("ON_SALE"))
-            MapperResults.required(mapper.findEnabledCategory(Map.of("id", id(service, "category_id"))));
-          mapper.updateServiceStatus(args("status", r.status(), "version", r.expectedVersion(), "id", id));
+            MapperResults.required(
+                mapper.findEnabledCategory(Map.of("id", id(service, "category_id"))));
+          mapper.updateServiceStatus(
+              args("status", r.status(), "version", r.expectedVersion(), "id", id));
           cache.invalidate(PublicCache.SERVICES);
           audit.log(actor, "SERVICE_STATUS", "service", id, r.status());
           return null;
@@ -180,31 +198,36 @@ public class CatalogServiceImpl implements CatalogService {
   }
 
   public void delete(Actor actor, long id, int expectedVersion) {
-    tx.run(() -> {
-      access.merchant(actor);
-      MapperResults.required(mapper.lockShopForStatus(Map.of()));
-      var service = MapperResults.required(mapper.lockServiceForStatus(Map.of("id", id)));
-      BusinessException.require(id(service, "version") == expectedVersion, "VERSION_CONFLICT", "服务已被修改");
-      mapper.softDeleteService(Map.of("id", id));
-      cache.invalidate(PublicCache.SERVICES);
-      audit.log(actor, "SERVICE_DELETE", "service", id, "软删除服务");
-      return null;
-    });
+    tx.run(
+        () -> {
+          access.merchant(actor);
+          MapperResults.required(mapper.lockShopForStatus(Map.of()));
+          var service = MapperResults.required(mapper.lockServiceForStatus(Map.of("id", id)));
+          BusinessException.require(
+              id(service, "version") == expectedVersion, "VERSION_CONFLICT", "服务已被修改");
+          mapper.softDeleteService(Map.of("id", id));
+          cache.invalidate(PublicCache.SERVICES);
+          audit.log(actor, "SERVICE_DELETE", "service", id, "软删除服务");
+          return null;
+        });
   }
 
   public void deleteCategory(Actor actor, long id) {
-    tx.run(() -> {
-      access.merchant(actor);
-      MapperResults.required(mapper.lockShopForCategory(Map.of()));
-      MapperResults.required(mapper.lockCategory(Map.of("id", id)));
-      BusinessException.require(mapper.countCategoryServices(Map.of("id", id)) == 0,
-          "CATEGORY_NOT_EMPTY", "请先迁移或删除分类下的服务");
-      mapper.softDeleteCategory(Map.of("id", id));
-      cache.invalidate(PublicCache.CATEGORIES);
-      cache.invalidate(PublicCache.SERVICES);
-      audit.log(actor, "CATEGORY_DELETE", "category", id, "软删除分类");
-      return null;
-    });
+    tx.run(
+        () -> {
+          access.merchant(actor);
+          MapperResults.required(mapper.lockShopForCategory(Map.of()));
+          MapperResults.required(mapper.lockCategory(Map.of("id", id)));
+          BusinessException.require(
+              mapper.countCategoryServices(Map.of("id", id)) == 0,
+              "CATEGORY_NOT_EMPTY",
+              "请先迁移或删除分类下的服务");
+          mapper.softDeleteCategory(Map.of("id", id));
+          cache.invalidate(PublicCache.CATEGORIES);
+          cache.invalidate(PublicCache.SERVICES);
+          audit.log(actor, "CATEGORY_DELETE", "category", id, "软删除分类");
+          return null;
+        });
   }
 
   public Object services(
@@ -221,12 +244,7 @@ public class CatalogServiceImpl implements CatalogService {
       throw new BusinessException(400, "VALIDATION_ERROR", "分页参数错误");
     if (!merchant) {
       // A single bounded catalog cache; filtering/pagination still obeys API limits.
-      List<Map<String, Object>> list =
-          cache.get(
-              PublicCache.SERVICES,
-              List.class,
-              () ->
-                  mapper.findPublicServices(Map.of()));
+      List<Map<String, Object>> list = publicCatalog();
       var matches =
           list.stream()
               .filter(
@@ -257,6 +275,11 @@ public class CatalogServiceImpl implements CatalogService {
           "size",
           size);
     }
-    return MapperResults.page(args("category", categoryId, "keyword", keyword == null ? null : "%" + keyword + "%"), page, size, mapper::findMerchantServices, mapper::countMerchantServices);
+    return MapperResults.page(
+        args("category", categoryId, "keyword", keyword == null ? null : "%" + keyword + "%"),
+        page,
+        size,
+        mapper::findMerchantServices,
+        mapper::countMerchantServices);
   }
 }

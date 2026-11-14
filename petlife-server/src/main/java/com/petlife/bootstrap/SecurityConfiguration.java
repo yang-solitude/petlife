@@ -96,6 +96,7 @@ public class SecurityConfiguration {
         a -> {
           a.requestMatchers(
                   "/api/v1/auth/register",
+                  "/api/v1/chat/ws",
                   "/api/v1/auth/login",
                   "/api/v1/auth/merchant/login",
                   "/api/v1/public/**",

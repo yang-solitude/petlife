@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.mapper.ChatMapper">
+ <select id="lockSender" resultType="long">SELECT id FROM account WHERE id=#{account} FOR UPDATE</select>
+ <insert id="ensureConversation">INSERT INTO chat_conversation(customer_id) VALUES(#{customer}) ON DUPLICATE KEY UPDATE customer_id=customer_id</insert>
+ <select id="findCustomerConversation" resultType="java.util.LinkedHashMap">SELECT id FROM chat_conversation WHERE customer_id=#{customer} AND shop_id=1</select>
+ <select id="conversation" resultType="java.util.LinkedHashMap">
+  SELECT c.*,s.owner_account_id AS owner_id FROM chat_conversation c JOIN shop s ON s.id=c.shop_id WHERE c.id=#{id}
+  <if test="lock">FOR UPDATE</if>
+ </select>
+ <select id="conversations" resultType="java.util.LinkedHashMap">
+  SELECT c.id,c.customer_id AS customerId,a.nickname AS customerName,c.last_message_seq AS lastMessageSeq,
+   c.last_content AS lastContent,c.updated_at AS updatedAt,COALESCE(r.last_read_seq,0) AS lastReadSeq,
+   (SELECT COUNT(*) FROM chat_message m WHERE m.conversation_id=c.id AND m.sender_id!=#{account} AND m.seq>COALESCE(r.last_read_seq,0)) AS unreadCount
+  FROM chat_conversation c JOIN account a ON a.id=c.customer_id
+  LEFT JOIN chat_read_cursor r ON r.conversation_id=c.id AND r.account_id=#{account}
+  WHERE c.shop_id=1 <if test="!merchant">AND c.customer_id=#{account}</if>
+  <if test="before > 0">AND c.id &lt; #{before}</if>
+  ORDER BY c.id DESC LIMIT 50
+ </select>
+ <sql id="messageColumns">id,conversation_id AS conversationId,seq,sender_id AS senderId,client_message_id AS clientMessageId,content,created_at AS createdAt</sql>
+ <select id="messages" resultType="java.util.LinkedHashMap">
+  SELECT <include refid="messageColumns"/> FROM chat_message WHERE conversation_id=#{conversation}
+  <choose>
+   <when test="after >= 0">AND seq>#{after} ORDER BY seq ASC</when>
+   <otherwise><if test="before > 0">AND seq &lt; #{before}</if> ORDER BY seq DESC</otherwise>
+  </choose> LIMIT 50
+ </select>
+ <select id="duplicate" resultType="java.util.LinkedHashMap">SELECT <include refid="messageColumns"/> FROM chat_message WHERE conversation_id=#{conversation} AND sender_id=#{sender} AND client_message_id=#{key}</select>
+ <insert id="insertMessage" useGeneratedKeys="true" keyProperty="p.id">INSERT INTO chat_message(conversation_id,seq,sender_id,client_message_id,content) VALUES(#{p.conversation},#{p.seq},#{p.sender},#{p.key},#{p.content})</insert>
+ <update id="updateLast">UPDATE chat_conversation SET last_message_seq=#{seq},last_content=#{content},updated_at=CURRENT_TIMESTAMP(3) WHERE id=#{conversation}</update>
+ <insert id="markRead">INSERT INTO chat_read_cursor(conversation_id,account_id,last_read_seq) VALUES(#{conversation},#{account},#{seq}) ON DUPLICATE KEY UPDATE last_read_seq=GREATEST(last_read_seq,VALUES(last_read_seq))</insert>
+ <select id="readCursor" resultType="long">SELECT COALESCE(MAX(last_read_seq),0) FROM chat_read_cursor WHERE conversation_id=#{conversation} AND account_id=#{account}</select>
+ <select id="recentMessageCount" resultType="long">SELECT COUNT(*) FROM chat_message WHERE sender_id=#{account} AND created_at> CURRENT_TIMESTAMP(3)-INTERVAL 1 MINUTE</select>
+</mapper>

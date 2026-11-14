@@ -45,6 +45,11 @@ public class CatalogController {
             false, categoryId, keyword, minPrice, maxPrice, species, weightKg, page, size));
   }
 
+  @GetMapping("/public/services/{id}")
+  public ApiResponse<?> publicDetail(@PathVariable long id) {
+    return ApiResponse.ok(service.publicDetail(id));
+  }
+
   @GetMapping("/merchant/categories")
   public ApiResponse<?> merchantCategories() {
     return ApiResponse.ok(service.merchantCategories(access.current()));
@@ -56,7 +61,8 @@ public class CatalogController {
   }
 
   @PutMapping("/merchant/categories/{id}")
-  public ApiResponse<?> category(@PathVariable long id, @Valid @RequestBody CatalogCategoryRequest p) {
+  public ApiResponse<?> category(
+      @PathVariable long id, @Valid @RequestBody CatalogCategoryRequest p) {
     return ApiResponse.ok(service.category(access.current(), id, p));
   }
 
@@ -82,12 +88,14 @@ public class CatalogController {
   }
 
   @PutMapping("/merchant/services/{id}")
-  public ApiResponse<?> update(@PathVariable long id, @Valid @RequestBody CatalogServiceInputRequest p) {
+  public ApiResponse<?> update(
+      @PathVariable long id, @Valid @RequestBody CatalogServiceInputRequest p) {
     return ApiResponse.ok(service.save(access.current(), id, p));
   }
 
   @PutMapping("/merchant/services/{id}/status")
-  public ApiResponse<?> status(@PathVariable long id, @Valid @RequestBody CatalogServiceStatusRequest p) {
+  public ApiResponse<?> status(
+      @PathVariable long id, @Valid @RequestBody CatalogServiceStatusRequest p) {
     service.status(access.current(), id, p);
     return ApiResponse.ok(Map.of());
   }

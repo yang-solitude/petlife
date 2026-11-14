@@ -224,7 +224,7 @@ class BackendIntegrationTest {
   @Order(1)
   void migrationsAndSingletonConstraints() {
     assertThat(db.count("SELECT COUNT(*) FROM flyway_schema_history WHERE success=1", Map.of()))
-        .isEqualTo(3);
+        .isEqualTo(5);
     assertThatThrownBy(
             () ->
                 db.update(

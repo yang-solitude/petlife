@@ -29,7 +29,7 @@ petlife:
   jwt-secret: ${JWT_SECRET:petlife-dev-jwt-secret-change-before-production-2026}
   verification-key: ${VERIFICATION_ENCRYPTION_KEY:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
   payment-mode: ${PAYMENT_MODE:mock}
-  cache-enabled: ${CACHE_ENABLED:false}
+  cache-enabled: ${CACHE_ENABLED:true}
   storage-root: ${STORAGE_ROOT:./uploads}
   cors-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   initialize: ${PETLIFE_INITIALIZE:false}

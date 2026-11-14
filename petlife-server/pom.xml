@@ -1,5 +1,6 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><parent><groupId>com.petlife</groupId><artifactId>petlife</artifactId><version>0.1.0-SNAPSHOT</version></parent><artifactId>petlife-server</artifactId>
 <dependencies>
+  <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-websocket</artifactId></dependency>
   <dependency><groupId>com.petlife</groupId><artifactId>petlife-common</artifactId><version>${project.version}</version></dependency>
   <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
   <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-validation</artifactId></dependency>

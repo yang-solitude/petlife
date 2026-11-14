@@ -15,6 +15,8 @@ public interface CatalogService {
 
   Map<String, Object> detail(Actor actor, long id);
 
+  Map<String, Object> publicDetail(long id);
+
   Map<String, Object> shop(boolean merchant);
 
   Object categories(boolean merchant);
@@ -24,7 +26,9 @@ public interface CatalogService {
   Map<String, Object> save(Actor actor, Long id, CatalogServiceInputRequest r);
 
   void status(Actor actor, long id, CatalogServiceStatusRequest r);
+
   void delete(Actor actor, long id, int expectedVersion);
+
   void deleteCategory(Actor actor, long id);
 
   Object services(

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.petlife.mapper.PublicCacheMapper">
+  <select id="findRevision" resultType="long">
+    SELECT revision FROM public_cache_revision WHERE cache_key=#{p.key}
+  </select>
+  <update id="advanceRevision">
+    UPDATE public_cache_revision SET revision=revision+1 WHERE cache_key=#{p.key}
+  </update>
   <insert id="insertCacheInvalidationTask" useGeneratedKeys="true" keyProperty="p.id" keyColumn="id">
     INSERT INTO cache_invalidation_task
     <trim prefix="(" suffix=")" suffixOverrides=",">

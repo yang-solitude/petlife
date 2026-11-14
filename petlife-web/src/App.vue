@@ -5,6 +5,7 @@ import { api, ApiError, setAccessToken, assetUrl } from './lib/api'
 import BookingPage from './components/BookingPage.vue'
 import OrderWorkspace from './components/OrderWorkspace.vue'
 import PetPage from './components/PetPage.vue'
+import ChatPage from './components/ChatPage.vue'
 import CouponPage from './components/CouponPage.vue'
 import MerchantSettings from './components/MerchantSettings.vue'
 import type { Order, Service, Pet, Category } from './lib/types'
@@ -187,7 +188,7 @@ async function openPrivate(target: string) {
   if (!token.value) { loginOpen.value = true; return }
   if (!user.value && !await loadPrivate()) return
   if (isMerchant.value) {
-    page.value = 'merchant'
+    page.value = target === 'chat' ? 'chat' : 'merchant'
   } else {
     page.value = target === 'merchant' ? 'home' : target
     if(target!=='orders')createdOrder.value=null
@@ -225,11 +226,12 @@ onUnmounted(()=>{document.removeEventListener('visibilitychange',refreshVisibleH
 
       <PetPage v-else-if="page === 'profile' && !isMerchant" @changed="loadPrivate" @unauthorized="logout" />
 
+      <ChatPage v-else-if="page === 'chat' && user" :key="String(user.id)" :account-id="String(user.id)" :merchant="isMerchant" @unauthorized="logout" />
       <section v-else-if="page === 'merchant' && isMerchant" class="merchant-view"><aside class="merchant-sidebar"><div class="merchant-brand"><span class="brand-mark">友</span><div><b>门店工作台</b><small>{{shop.name}}</small></div></div><button :class="{active:merchantTab==='orders'}" @click="merchantTab='orders'">订单与日月汇总</button><button :class="{active:merchantTab==='settings'}" @click="merchantTab='settings'">服务与排班管理</button><button @click="logout">退出登录</button></aside><div class="merchant-content"><OrderWorkspace v-if="merchantTab==='orders'" :merchant="true" @unauthorized="logout"/><MerchantSettings v-else @changed="configurationChanged" @unauthorized="logout"/></div></section>
       <CouponPage v-else-if="page==='coupons' && !isMerchant" @changed="loadPrivate" @unauthorized="logout" />
     </main>
 
-    <nav class="bottom-nav"><button v-if="!isMerchant" :class="{selected:page==='coupons'}" @click="openPrivate('coupons')"><span>券</span>优惠券</button><button :class="{ selected: page === 'home' }" @click="page = 'home'"><span>⌂</span>门店</button><button v-if="!isMerchant" :class="{ selected: page === 'orders' }" @click="openPrivate('orders')"><span>◷</span>预约</button><button v-if="!isMerchant" :class="{ selected: page === 'profile' }" @click="openPrivate('profile')"><span>♡</span>宠物</button><button v-if="isMerchant" :class="{ selected: page === 'merchant' }" @click="openPrivate('merchant')"><span>▦</span>工作台</button></nav>
+    <nav class="bottom-nav"><button :class="{selected:page==='chat'}" @click="openPrivate('chat')"><span>聊</span>咨询</button><button v-if="!isMerchant" :class="{selected:page==='coupons'}" @click="openPrivate('coupons')"><span>券</span>优惠券</button><button :class="{ selected: page === 'home' }" @click="page = 'home'"><span>⌂</span>门店</button><button v-if="!isMerchant" :class="{ selected: page === 'orders' }" @click="openPrivate('orders')"><span>◷</span>预约</button><button v-if="!isMerchant" :class="{ selected: page === 'profile' }" @click="openPrivate('profile')"><span>♡</span>宠物</button><button v-if="isMerchant" :class="{ selected: page === 'merchant' }" @click="openPrivate('merchant')"><span>▦</span>工作台</button></nav>
     <div v-if="error" class="error-toast"><span>{{ error }}</span><button @click="error = ''">×</button></div>
 
     <div v-if="loginOpen" class="modal-backdrop"><form class="login-sheet" @submit.prevent="submitAuth"><button type="button" class="modal-close" @click="loginOpen = false">×</button><div class="login-illustration">🐾</div><p class="eyebrow">{{ registerMode ? '顾客注册' : loginRole === 'MERCHANT' ? '店长登录' : '顾客登录' }}</p><h2>{{ registerMode ? '给自己和它建一份档案。' : loginRole === 'MERCHANT' ? '开始今天的门店经营。' : '从今天的护理开始。' }}</h2><label v-if="registerMode">怎么称呼你？<input v-model="credentials.nickname" required placeholder="例如：小林" /></label><label>用户名<input v-model="credentials.username" :autocomplete="registerMode ? 'off' : 'username'" required :placeholder="loginRole === 'MERCHANT' ? '请输入店长用户名' : '请输入顾客用户名'" /></label><label>密码<input v-model="credentials.password" type="password" :autocomplete="registerMode ? 'new-password' : 'current-password'" minlength="8" maxlength="64" required placeholder="请输入密码" /></label><button class="primary-button full" :disabled="busy">{{ registerMode ? '创建顾客账号' : loginRole === 'MERCHANT' ? '登录门店工作台' : '顾客登录' }}</button><div class="auth-options"><button v-if="loginRole === 'USER'" type="button" class="switch-auth" :disabled="busy" @click="openRegistration">{{ registerMode ? '已有账号？登录' : '注册顾客账号' }}</button><button type="button" class="switch-auth" :disabled="busy" @click="switchLoginRole(loginRole === 'USER' ? 'MERCHANT' : 'USER')">{{ loginRole === 'USER' ? '我是店长' : '返回顾客登录' }}</button></div><p class="login-hint">{{ loginRole === 'MERCHANT' ? '仅供本店店长登录，顾客请返回顾客入口' : registerMode ? '注册后即可预约护理、管理宠物档案' : '使用注册的顾客账号登录' }}</p></form></div>
