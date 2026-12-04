@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+.tools
+.runtime
+.idea
+uploads
+**/target
+**/node_modules
+**/dist
+**/*.log

@@ -18,6 +18,7 @@ public interface OrderMapper {
   Map<String, Object> findPaymentSummary(@Param("p") Map<String, Object> p);
   Map<String, Object> findRefundSummary(@Param("p") Map<String, Object> p);
   long countReviews(@Param("p") Map<String, Object> p);
+  List<Long> findReviewedOrderIds(@Param("p") Map<String, Object> p);
   List<Map<String, Object>> findOrders(@Param("p") Map<String, Object> p);
   long countOrders(@Param("p") Map<String, Object> p);
   Map<String, Object> lockPet(@Param("p") Map<String, Object> p);

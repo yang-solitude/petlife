@@ -14,6 +14,14 @@
 
 公开评价仅缓存前20页，每页1～100条，其他页直接查询数据库。没有评价时空列表正常缓存；通用缓存适配器对不存在的结果支持30秒空值缓存。缓存损坏时回源重新写入。事务内部查询不读写公共缓存，避免将未提交数据发布出去。
 
+## 内存上限与淘汰
+
+两套 Docker 部署配置（`deploy/compose.yml`、`deploy/compose.app.yml`）均默认设置 `maxmemory=256mb`、`maxmemory-policy=allkeys-lru`，保留 AOF 持久化。达到内存上限时，Redis 从所有键中近似选择最近较少使用的键进行淘汰，缓存未命中后由业务回源 MySQL。该策略适用于当前可重建的缓存数据，不应在同一 Redis 实例存放不可丢失的业务状态。
+
+可在 Compose 使用的环境变量文件中设置 `REDIS_MAXMEMORY=512mb` 等值调整上限；未设置时使用 256mb。此上限并非 Redis 进程总内存限制，需为进程开销、持久化缓冲与重写预留额外主机内存。修改后重新运行对应的 Compose 启动命令，使 Redis 容器按新配置重建；仅重启旧容器不会更新启动参数。独立安装的 Redis 不受这些 Compose 配置影响。
+
+启动后可用 `redis-cli CONFIG GET maxmemory maxmemory-policy` 核实：默认应返回 `268435456` 和 `allkeys-lru`。
+
 ## 失效与一致性
 
 门店和目录沿用Cache Aside：业务事务记录`cache_invalidation_task`，提交后尽力删除，定时任务再次删除并标记完成；失败每分钟重试，TTL兜底。缓存回填与删除仍可能竞争，公开展示可能短时陈旧，交易查询不受其影响。

@@ -141,6 +141,18 @@
     SELECT COUNT(*) FROM review WHERE order_id=#{p.id}
   </select>
 
+  <!-- 隐藏评价仍占用订单的唯一评价资格；空集合不允许退化为全表查询。 -->
+  <select id="findReviewedOrderIds" resultType="java.lang.Long">
+    SELECT order_id FROM review
+    <choose>
+      <when test="p.ids != null and p.ids.size() > 0">
+        WHERE order_id IN
+        <foreach collection="p.ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+      </when>
+      <otherwise>WHERE 1=0</otherwise>
+    </choose>
+  </select>
+
   <select id="findOrders" resultType="java.util.LinkedHashMap">
     SELECT id,order_no,status,payment_status,start_at,end_at,payment_deadline,service_name_snapshot,pet_name_snapshot,pet_species_snapshot,duration_minutes_snapshot,original_amount,discount_amount,payable_amount,cancel_reason,created_at FROM service_order WHERE shop_id=1 <if test="p.u != null">AND user_id=#{p.u}</if><if test="p.status != null"> AND status=#{p.status}</if><if test="p.keyword != null"> AND (order_no LIKE #{p.keyword} OR service_name_snapshot LIKE #{p.keyword} OR pet_name_snapshot LIKE #{p.keyword})</if><if test="p.from != null"> AND start_at&gt;=#{p.from}</if><if test="p.to != null"> AND start_at&lt;#{p.to}</if> ORDER BY start_at ASC,id DESC LIMIT #{p.limit} OFFSET #{p.offset}
   </select>

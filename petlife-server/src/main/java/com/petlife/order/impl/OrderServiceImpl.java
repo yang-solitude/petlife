@@ -345,7 +345,17 @@ public class OrderServiceImpl implements OrderService {
     var result = MapperResults.page(args("u", actor.merchant() ? null : actor.id(), "status", status, "keyword", keyword == null || keyword.isBlank() ? null : "%" + keyword.trim() + "%", "from", from == null ? null : from.atStartOfDay(), "to", to == null ? null : to.plusDays(1).atStartOfDay()), page, size, mapper::findOrders, mapper::countOrders);
     var now = mapper.currentTime(RowValues.args());
     @SuppressWarnings("unchecked") var items = (List<Map<String, Object>>) result.get("items");
-    for (var item : items) item.put("allowedActions", allowedActions(actor, item, now));
+    var completedIds = actor.merchant() ? List.<Long>of() : items.stream()
+        .filter(item -> "COMPLETED".equals(str(item, "status")))
+        .map(item -> id(item, "id")).toList();
+    Set<Long> reviewedIds = completedIds.isEmpty() ? Set.of()
+        : new HashSet<>(mapper.findReviewedOrderIds(Map.of("ids", completedIds)));
+    for (var item : items) {
+      // 仅给动作计算提供批量结果，不改变列表响应字段，也不影响详情的单订单查询。
+      var actionRow = new LinkedHashMap<>(item);
+      actionRow.put("review_count", reviewedIds.contains(id(item, "id")) ? 1L : 0L);
+      item.put("allowedActions", allowedActions(actor, actionRow, now));
+    }
     result.put("serverTime", now);
     return result;
   }

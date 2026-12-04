@@ -2,6 +2,7 @@ package com.petlife.chat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.petlife.identity.Actor;
+import com.petlife.entity.Account;
 import com.petlife.mapper.AccountMapper;
 import jakarta.annotation.PreDestroy;
 import java.time.Instant;
@@ -57,9 +58,8 @@ public class ChatConnections {
         });
   }
 
-  private boolean valid(Connection c) {
+  private boolean valid(Connection c, Account a) {
     if (!c.expiresAt().isAfter(Instant.now())) return false;
-    var a = accounts.selectById(c.actor().id());
     return a != null
         && Boolean.TRUE.equals(a.getEnabled())
         && a.getTokenVersion() == c.actor().tokenVersion()
@@ -69,33 +69,39 @@ public class ChatConnections {
   public void deliver(long account, Object event) {
     var sessions = online.get(account);
     if (sessions == null) return;
-    for (var c : sessions.values()) submit(c, event);
+    submit(List.copyOf(sessions.values()), event);
   }
 
   public void reply(Actor actor, String sessionId, Object event) {
     var sessions = online.get(actor.id());
     if (sessions == null) return;
     var c = sessions.get(sessionId);
-    if (c != null) submit(c, event);
+    if (c != null) submit(List.of(c), event);
   }
 
-  private void submit(Connection c, Object event) {
+  private void submit(List<Connection> connections, Object event) {
+    if (connections.isEmpty()) return;
     try {
       executor.execute(
           () -> {
             try {
-              if (!valid(c)) {
-                close(c);
-                return;
+              // 只在本次异步投递内复用账号快照，不跨事件缓存撤销状态。
+              var account = accounts.selectById(connections.get(0).actor().id());
+              var message = new TextMessage(json.writeValueAsString(event));
+              for (var c : connections) {
+                try {
+                  if (!valid(c, account)) close(c);
+                  else if (c.session().isOpen()) c.session().sendMessage(message);
+                } catch (Exception ex) {
+                  close(c);
+                }
               }
-              if (c.session().isOpen())
-                c.session().sendMessage(new TextMessage(json.writeValueAsString(event)));
             } catch (Exception ex) {
-              close(c);
+              connections.forEach(this::close);
             }
           });
     } catch (RejectedExecutionException ex) {
-      close(c);
+      connections.forEach(this::close);
     }
   }
 

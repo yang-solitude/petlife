@@ -1,0 +1,14 @@
+# 仅供本机学习与演示，不是生产支付环境。
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      # dev 配置中写有本机数据源，必须用 Spring 环境变量直接覆盖。
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/petlife?connectionTimeZone=%2B08:00&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: petlife
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      SERVER_PORT: "8080"
+      MYBATIS_LOG_IMPL: org.apache.ibatis.logging.nologging.NoLoggingImpl
+      MYBATIS_LOG_LEVEL: info
+      PETLIFE_DEMO: ${PETLIFE_DEMO:-false}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
